@@ -2695,11 +2695,24 @@ function sleepOptions() {
   const morning = untilTime(0.04), evening = untilTime(0.5);
   return [[1], [2], [4], [6], [8], [12], [morning, 'Until morning'], [evening, 'Until evening']].filter(([h]) => h <= 24);
 }
+// a bed counts as sheltered when there's a roof over it and walls (or a door) around it in at least 7 of 8 directions
+function bedSheltered(b) {
+  if (!b) return false;
+  const wall = (x, y, z) => { const id = getBlock(x, y, z); return B[id]?.solid || isDoor(id); };
+  let roof = false; for (let dy = 1; dy <= 8 && !roof; dy++) roof = wall(b.x, b.y + dy, b.z);
+  if (!roof) return false;
+  let walled = 0;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    for (let k = 1; k <= 10; k++) if (wall(b.x + dx * k, b.y + 1, b.z + dz * k) || wall(b.x + dx * k, b.y + 2, b.z + dz * k)) { walled++; break; }
+  }
+  return walled >= 7;
+}
 function sleepBlocked() {
+  if (bedSheltered(S.sleepView)) return null;
   return mobs.find(m => !m.T.passive && !m.T.villager && (!m.T.neutral || m.state === 'chase') && m.pos.distanceTo(P.pos) < 12);
 }
 function doSleep(hours) {
-  const threat = sleepBlocked(); if (threat) { toast(`You can't sleep: a ${threat.T.name} is nearby!`); sfx('deny'); return; }
+  const threat = sleepBlocked(); if (threat) { toast(`You can't sleep: a ${threat.T.name} is nearby! Beds inside a house are always safe.`); sfx('deny'); return; }
   setMenu(false);
   const t0 = S.time, t1 = t0 + hours * HOUR, dawn = 0.992;
   let dawns = 0; for (let k = Math.floor(t0); k <= Math.floor(t1); k++) if (k + dawn > t0 && k + dawn <= t1) dawns++;
@@ -2711,6 +2724,7 @@ function doSleep(hours) {
     const ph = phaseOf(S.time); toast(`${ph[0]} You slept ${hours % 1 ? hours.toFixed(1) : hours} hour${hours === 1 ? '' : 's'}. It's ${clockOf(S.time)} · ${ph[1]}. Energy +${Math.round(S.energy - before)}`);
     sfx('craft'); drawHotbar(); saveGame();
   };
+  if (S.sleepView) S.sleepBed = S.sleepView;
   if (fade && !renderer.xr.isPresenting) { fade.style.transition = 'opacity .7s'; fade.classList.remove('hidden'); requestAnimationFrame(() => fade.style.opacity = 1); setTimeout(() => { finish(); fade.style.opacity = 0; setTimeout(() => fade.classList.add('hidden'), 800); }, 1100); }
   else finish();
 }
@@ -2732,7 +2746,8 @@ function drawSleep(g) {
     g.fillStyle = '#c9d4e4'; g.font = '14px system-ui'; g.fillText(`⚡ +${Math.round(en)} energy${hp > 0 ? `   ❤ +${Math.round(hp / 2 * 10) / 10} heart${Math.round(hp / 2 * 10) / 10 === 1 ? '' : 's'}` : ''}${h >= 8 ? '   🌱 crops grow' : ''}`, x + 108, y + 92);
     menuRects.push({ x, y, w: 474, h: 112, fn: () => doSleep(h) });
   });
-  if (threat) { g.fillStyle = '#e08a8a'; g.font = '600 16px system-ui'; g.fillText(`You can't sleep right now: a ${threat.T.name} is nearby.`, 30, 612); }
+  if (bedSheltered(S.sleepView)) { g.fillStyle = '#7fe0a0'; g.font = '600 15px system-ui'; g.fillText('🏠 This bed is indoors: you can sleep safely even with creatures outside.', 30, 612); }
+  else if (threat) { g.fillStyle = '#e08a8a'; g.font = '600 16px system-ui'; g.fillText(`You can't sleep right now: a ${threat.T.name} is nearby. Beds inside a house are always safe.`, 30, 612); }
   else { g.fillStyle = '#7a8597'; g.font = '14px system-ui'; g.fillText('Sleeping restores energy (full after 8 hours) and health, passes time, and lets crops grow.', 30, 612); }
 }
 function drawQuestDialog(g) {
@@ -3310,7 +3325,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
