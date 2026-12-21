@@ -1444,7 +1444,7 @@ function charStats() {
   const ap = armorPoints(), red = armorReduction() * (S.buffs.stone > 0 ? 1 : 1), taken = (1 - armorReduction()) * (S.buffs.stone > 0 ? 0.5 : 1);
   const speed = 4.3 * (S.buffs.haste > 0 ? 1.4 : 1) * (S.slowT > 0 ? 0.45 : 1);
   return {
-    health: `${Math.ceil(S.hp) / 2} / ${maxHP() / 2} hearts  ·  ⛁ ${S.coins}`,
+    health: `${Math.ceil(S.hp) / 2} / ${maxHP() / 2} hearts  ·  ⛁ ${S.coins}`, title: `${S.mayor ? '🎖 Mayor' : 'Wanderer'} · ${(S.settlers || []).length} settler${(S.settlers || []).length === 1 ? '' : 's'} at home`,
     attack: `${Math.round(w.dmg * 10) / 10}`, attackParts: `1 base${it?.weapon ? ` + ${it.weapon} ${it.name}` : ''}${S.str ? ` + ${S.str} strength` : ''}${st?.ench?.dmg ? ` + ${st.ench.dmg} rune` : ''}${S.buffs.might > 0 ? ' × 1.5 might' : ''}`,
     speed: `${(1 / w.cd).toFixed(1)} swings/s`, reach: `${w.reach} blocks`, knock: `${(w.kb || 1).toFixed(1)}×`,
     defence: `${ap}`, defenceParts: `${ap - S.defBonus} armor${S.defBonus ? ` + ${S.defBonus} ironskin` : ''}`, taken: `${Math.round(taken * 100)}% of incoming damage`,
@@ -1502,7 +1502,7 @@ function drawStats(g) {
   // stats
   const c = charStats(), X = 660;
   g.fillStyle = '#ffd27a'; g.font = '600 15px system-ui'; g.fillText('Stats', X, 86);
-  const rows = [['Health', c.health], ['Energy', c.energy], ['Attack', c.attack, c.attackParts], ['Attack speed', c.speed], ['Reach', c.reach], ['Knockback', c.knock], ['Defence', c.defence, c.defenceParts], ['Damage taken', c.taken], ['Move speed', c.move], ['Mining', c.mining]];
+  const rows = [['Title', c.title], ['Health', c.health], ['Energy', c.energy], ['Attack', c.attack, c.attackParts], ['Attack speed', c.speed], ['Reach', c.reach], ['Knockback', c.knock], ['Defence', c.defence, c.defenceParts], ['Damage taken', c.taken], ['Move speed', c.move], ['Mining', c.mining]];
   let y = 112; for (const [k, v, sub] of rows) { g.fillStyle = '#9fb0c8'; g.font = '13px system-ui'; g.fillText(k, X, y); g.fillStyle = '#fff'; g.font = '600 16px system-ui'; g.fillText(v, X + 110, y); if (sub) { g.fillStyle = '#7a8597'; g.font = '11px system-ui'; g.fillText(sub, X + 110, y + 14); y += 14; } y += 26; }
   g.fillStyle = '#ffd27a'; g.font = '600 15px system-ui'; g.fillText('Upgrades & buffs', X, y + 8);
   g.fillStyle = '#fff'; g.font = '13px system-ui'; g.fillText(`Strength +${S.str}/5 · Ironskin +${S.defBonus}/10 · Hearts ${maxHP() / 2}`, X, y + 30);
@@ -1530,6 +1530,8 @@ const GOALS = [
   ['eat', 'Eat something to restore energy', () => S.rec.ate > 0],
   ['hunter', 'Hunt a deer, a wolf or a bear', () => (S.rec.kills.deer || 0) + (S.rec.kills.wolf || 0) + (S.rec.kills.bear || 0) > 0],
   ['quest', 'Complete a quest for a villager', () => (S.rec.quests || 0) > 0],
+  ['mayor', 'Complete 10 quests to become Mayor', () => !!S.mayor],
+  ['settler', 'Build up your homestead until a settler moves in', () => (S.settlers || []).length > 0],
   ['village', 'Find a village and talk to a villager', () => S.rec.villages.length > 0 && Object.keys(S.villageGifts).length > 0],
   ['shop', 'Buy or sell something at a village shop', () => (S.rec.bought || 0) + (S.rec.sold || 0) > 0],
   ['sleep', 'Sleep in a bed to rest and set your home', () => S.rec.slept > 0],
@@ -1551,11 +1553,11 @@ function drawGoals(g) {
   const done = GOALS.filter(gl => S.goalsDone[gl[0]]).length;
   g.fillStyle = '#9fb0c8'; g.font = '15px system-ui'; g.fillText(`${done} of ${GOALS.length} complete`, 140, 46);
   GOALS.forEach(([k, t], i) => {
-    const col = i < 11 ? 0 : 1, row = i % 11, x = 28 + col * 494, y = 72 + row * 58, ok = S.goalsDone[k], nxt = nextGoal()?.[0] === k;
-    g.fillStyle = ok ? 'rgba(60,140,90,.3)' : nxt ? 'rgba(80,120,200,.3)' : '#1a202c'; g.beginPath(); g.roundRect(x, y, 474, 50, 10); g.fill();
+    const col = i < 13 ? 0 : 1, row = i % 13, x = 28 + col * 494, y = 70 + row * 49, ok = S.goalsDone[k], nxt = nextGoal()?.[0] === k;
+    g.fillStyle = ok ? 'rgba(60,140,90,.3)' : nxt ? 'rgba(80,120,200,.3)' : '#1a202c'; g.beginPath(); g.roundRect(x, y, 474, 44, 10); g.fill();
     if (nxt) { g.strokeStyle = '#9fd0ff'; g.lineWidth = 2; g.stroke(); }
-    g.fillStyle = ok ? '#7fe0a0' : '#4a5262'; g.font = '700 24px system-ui'; g.fillText(ok ? '✓' : String(i + 1), x + 16, y + 34);
-    g.fillStyle = ok ? '#bfe8cc' : '#fff'; g.font = `${nxt ? '600 ' : ''}16px system-ui`; g.fillText(t, x + 56, y + 31);
+    g.fillStyle = ok ? '#7fe0a0' : '#4a5262'; g.font = '700 24px system-ui'; g.fillText(ok ? '✓' : String(i + 1), x + 16, y + 31);
+    g.fillStyle = ok ? '#bfe8cc' : '#fff'; g.font = `${nxt ? '600 ' : ''}16px system-ui`; g.fillText(t, x + 56, y + 28);
   });
 }
 // prices (coins)
@@ -1591,14 +1593,15 @@ function valueOf(id, depth = 0) {
   valCache.set(id, v); return v;
 }
 function demandOf(v, cat) { const day = S.rec.days; return DEMAND[Math.floor(hash2(v.x + day * 131, v.z - day * 71, 70 + cat) * DEMAND.length)]; }
-function sellPrice(v, id) { const base = valueOf(id), d = demandOf(v, catOf(id)), jitter = 0.9 + 0.2 * hash2(v.x + id, v.z, 71 + S.rec.days); return Math.max(0, Math.round(base * d[0] * jitter * 10) / 10); }
-function buyPrice(v, price) { return Math.max(1, Math.round(price * [1.12, 1, 0.92][v.size ?? 1] * (0.9 + 0.25 * hash2(v.x, v.z, 72)))); }
+function sellPrice(v, id) { const rm = repOf(v) < 0 ? Math.max(0.4, 1 + 0.1 * repOf(v)) : 1 + 0.02 * repOf(v), base = valueOf(id) * rm, d = demandOf(v, catOf(id)), jitter = 0.9 + 0.2 * hash2(v.x + id, v.z, 71 + S.rec.days); return Math.max(0, Math.round(base * d[0] * jitter * 10) / 10); }
+const repPriceMult = v => { const r = repOf(v); return (r < 0 ? 1 + 0.15 * -r : 1 - 0.03 * r) * (S.mayor ? 0.95 : 1); };
+function buyPrice(v, price) { return Math.max(1, Math.round(price * repPriceMult(v) * [1.12, 1, 0.92][v.size ?? 1] * (0.9 + 0.25 * hash2(v.x, v.z, 72)))); }
 function openShop(m) { m.talkT = 3; S.shopView = { type: m.shop.type, v: m.vil.v, keeper: m, page: 0 }; setMenu(true); sfx('click'); }
 function roomFor(id, n) { let room = 0; const mx = maxStack(id); for (const st of S.slots) { if (!st) room += mx; else if (st.id === id && !st.ench) room += mx - st.n; } return room >= n; }
 function drawShop(g) {
   const sv = S.shopView, info = SHOP_INFO[sv.type], v = sv.v, hovIn = (x, y, w, h) => menuHover[0] >= x && menuHover[0] <= x + w && menuHover[1] >= y && menuHover[1] <= y + h;
   g.fillStyle = '#ffd27a'; g.font = '700 28px system-ui'; g.fillText(`${info.icon} ${info.title}`, 28, 48);
-  g.fillStyle = '#aab4c4'; g.font = '14px system-ui'; g.fillText(`${sv.keeper.name} the ${info.keeper} · ${v.name} (${v.kind}${v.size === 2 ? ': better stock, lower prices' : v.size === 0 ? ': small market, higher prices' : ''})`, 30, 72);
+  g.fillStyle = '#aab4c4'; g.font = '14px system-ui'; g.fillText(`${sv.keeper.name} the ${info.keeper} · ${v.name} (${v.kind}${v.size === 2 ? ': better stock, lower prices' : v.size === 0 ? ': small market, higher prices' : ''}) · Reputation: ${repLabel(repOf(v))}`, 30, 72);
   g.fillStyle = '#f4cc4a'; g.font = '700 22px system-ui'; g.textAlign = 'right'; g.fillText(`⛁ ${S.coins}`, 860, 46); g.textAlign = 'left';
   mbtn(g, 892, 16, 112, 42, 'Leave', () => setMenu(false));
   const PER = 8;
@@ -2156,7 +2159,7 @@ function saveGame() {
   try {
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2170,7 +2173,7 @@ function loadGame(json) {
   if (s.slots) S.slots = s.slots.map(st => st && valid(st.id) ? st : null);
   else if (s.inv) { for (const [id, n] of s.inv) if (valid(id)) addItem(id, n); } // older saves
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
-  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
+  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
   S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null);
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
   S.maxHp = s.maxHp || 12; S.hp = Math.min(s.hp ?? S.maxHp, S.maxHp); S.peaceful = !!s.peaceful;
@@ -2249,7 +2252,7 @@ function updateSky(dt) {
   const day = smooth(-0.18, 0.22, elev), dusk = Math.exp(-Math.pow(elev / 0.16, 2)) * 0.7;
   sunLevel = 0.1 + 0.9 * day;
   const isNight = elev < -0.05;
-  if (S.wasNight === true && !isNight) { const s0 = seasonOf(); S.rec.days++; if (seasonOf() !== s0 && S.playing) setTimeout(() => toast(`${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} has arrived${seasonOf() === 3 ? ': crops grow slowly and nights are cold. Wear fur!' : seasonOf() === 1 ? ': crops grow fast' : ''}`), 3000); }
+  if (S.wasNight === true && !isNight) { const s0 = seasonOf(); S.rec.days++; for (const k in (S.rep || {})) if (S.rep[k] < 0) S.rep[k]++; if (seasonOf() !== s0 && S.playing) setTimeout(() => toast(`${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} has arrived${seasonOf() === 3 ? ': crops grow slowly and nights are cold. Wear fur!' : seasonOf() === 1 ? ': crops grow fast' : ''}`), 3000); }
   if (S.wasNight !== undefined && isNight !== S.wasNight && S.playing) { toast(isNight ? 'Night falls… creatures roam. Light torches to stay safe.' : 'Dawn breaks. The night creatures retreat.'); sfx(isNight ? 'mobdie' : 'craft'); }
   if (isNight && (!S.spectreQ || S.wasNight === false)) { const q = []; const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) q.push(0.52 + Math.random() * 0.44); S.spectreQ = q.sort((a, b) => a - b); }
   if (!isNight) S.spectreQ = null;
@@ -2742,10 +2745,14 @@ function villagerSteer(m, dt, dx, dz, dist) {
   if (m.shop) { m.tag.visible = dist < 8; const k = m.shop.keeperPos, tx = k[0] + 0.5 - m.pos.x, tz = k[2] + 0.5 - m.pos.z, td = Math.hypot(tx, tz); if (td > 0.5) return { dirx: tx / td, dirz: tz / td, sp: 1.2, lookX: null, lookZ: null }; return { dirx: 0, dirz: 0, sp: 0, lookX: dist < 10 ? dx : null, lookZ: dist < 10 ? dz : null }; }
   const night = Math.sin(S.time * Math.PI * 2) < -0.05, still = { dirx: 0, dirz: 0, sp: 0, lookX: null, lookZ: null };
   m.tag.visible = dist < 8;
-  if (m.talkT > 0) { m.talkT -= dt; return { ...still, lookX: dx, lookZ: dz }; }
-  const tgt = night ? m.vil.home.inside : m.route[m.wp];
+  if (m.scaredT > 0) { m.scaredT -= dt; m.asleep = false; return { dirx: -dx / dist, dirz: -dz / dist, sp: m.T.speed * 1.6, lookX: null, lookZ: null }; }
+  if (m.talkT > 0) { m.talkT -= dt; m.asleep = false; return { ...still, lookX: dx, lookZ: dz }; }
+  const noon = S.time > 0.2 && S.time < 0.3, pl = m.vil.v.plaza, a = (m.vil.idx % 12) * 0.52;
+  const tgt = night ? m.vil.home.inside : noon && pl ? [Math.round(pl[0] - 3 + Math.cos(a) * 3), pl[1], Math.round(pl[2] + Math.sin(a) * 3)] : m.route[m.wp];
+  m.asleep = night && Math.hypot(tgt[0] + 0.5 - m.pos.x, tgt[2] + 0.5 - m.pos.z) < 3.4;
+  if (!m.zzz) { m.zzz = nameTag('💤'); m.zzz.scale.set(0.5, 0.25, 1); m.zzz.position.y = 2.1; m.g.add(m.zzz); } m.zzz.visible = m.asleep && dist < 20;
   const tx = tgt[0] + 0.5 - m.pos.x, tz = tgt[2] + 0.5 - m.pos.z, td = Math.hypot(tx, tz);
-  if (td < 0.6) { if (!night) { if (m.pause > 0) { m.pause -= dt; return still; } m.wp = (m.wp + 1) % m.route.length; m.pause = 1.5 + Math.random() * 4; } return still; }
+  if (td < 0.6 || m.asleep) { if (!night && !noon) { if (m.pause > 0) { m.pause -= dt; return still; } m.wp = (m.wp + 1) % m.route.length; m.pause = 1.5 + Math.random() * 4; } return still; }
   if (m.stuckT > 2.5) { m.stuckT = 0; m.stuckCount = (m.stuckCount || 0) + 1; if (m.stuckCount > 2) { m.pos.set(tgt[0] + 0.5, tgt[1] + 0.2, tgt[2] + 0.5); m.stuckCount = 0; } else if (!night) m.wp = (m.wp + 1) % m.route.length; }
   return { dirx: tx / td, dirz: tz / td, sp: m.T.speed, lookX: null, lookZ: null };
 }
@@ -2775,7 +2782,7 @@ const compassDir = (dx, dz) => ['east', 'south-east', 'south', 'south-west', 'we
 const questCache = new Map();
 const plural = (n, name) => n === 1 ? name : name.replace(/(Torch)$/, '$1es').replace(/(Tomato)$/, '$1es').replace(/(Ingot|Feather|Acorn|Log|Claw|Diamond|Pepper|Steak|Hide|Turkey)$/, '$1s');
 function questFor(m) {
-  if (!m.vil || m.shop) return null;
+  if (!m.vil || m.shop || repOf(m.vil.v) <= -3) return null;
   const v = m.vil.v, idx = m.vil.idx, day = dayNow(), id = `${v.key}:${idx}:${day}`;
   if (questCache.has(id)) return questCache.get(id);
   const H = (i) => hash2(v.x + idx * 13 + i * 101, v.z + day * 7 - i * 37, 80);
@@ -2828,7 +2835,7 @@ function acceptQuest(q) {
 }
 function turnInQuest(q, m) {
   if (q.type === 'fetch' && !takeItem(q.item, q.n)) { toast(`You need ${q.n} ${nameOf(q.item)}`); sfx('deny'); return; }
-  S.quests = S.quests.filter(x => x !== q); S.questsSeen[q.id] = 2; S.coins += q.coins; S.rec.quests = (S.rec.quests || 0) + 1;
+  S.quests = S.quests.filter(x => x !== q); S.questsSeen[q.id] = 2; S.coins += q.coins; S.rec.quests = (S.rec.quests || 0) + 1; repChange({ key: q.vkey, name: q.vname }, 1); checkMayor();
   let msg = `${m ? m.name : q.giver}: "Thank you!" +${q.coins} coins`; if (q.bonus) { addItem(q.bonus[0], q.bonus[1]); msg += ` and ${q.bonus[1]} ${nameOf(q.bonus[0])}`; }
   toast(msg); sfx('craft'); saveGame();
 }
@@ -2951,7 +2958,53 @@ function updateMarks(v) {
     if (m.mark) m.mark.visible = near;
   }
 }
+// reputation: per settlement, from -5 (troublemaker) to +5 (trusted friend)
+const repOf = v => (S.rep || {})[v?.key] || 0;
+function repChange(v, d) { if (!v) return; S.rep = S.rep || {}; const before = repOf(v); S.rep[v.key] = Math.max(-5, Math.min(5, before + d)); if (before > -3 && S.rep[v.key] <= -3) toast(`The people of ${v.name} no longer trust you: higher prices and no quests until you make amends`); }
+const repLabel = r => r <= -3 ? 'Distrusted' : r < 0 ? 'Wary' : r === 0 ? 'Neutral' : r < 3 ? 'Liked' : 'Trusted friend';
+function checkMayor() { if (!S.mayor && (S.rec.quests || 0) >= 10) { S.mayor = true; setTimeout(() => toast('🎖 The villagers have named you MAYOR! Shops give you 5% off and settlers flock to your homestead.'), 1500); sfx('craft'); } }
+const SETTLER_PROFS = ['Farmer', 'Smith', 'Merchant', 'Elder', 'Farmer', 'Smith'];
+let homeV = null, settlerT = 0;
+function homestead() {
+  if (!S.spawn) return null;
+  const sx = Math.floor(S.spawn.x), sz = Math.floor(S.spawn.z), sy = Math.floor(S.spawn.y);
+  if (homeV && homeV.x === sx && homeV.z === sz) return homeV;
+  const ground = (x, z) => { for (let y = sy + 6; y > sy - 8; y--) if (!getBlock(x, y, z) && !getBlock(x, y + 1, z) && B[getBlock(x, y - 1, z)]?.solid) return y; return sy; };
+  const pts = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.05, r = 5 + (i % 3) * 2, x = sx + Math.round(Math.cos(a) * r), z = sz + Math.round(Math.sin(a) * r); return [x, ground(x, z), z]; });
+  homeV = { key: 'home', name: 'your homestead', kind: 'homestead', size: 1, x: sx, z: sz, y: sy, R: 24, houses: [], shops: [], plaza: [sx + 3, sy, sz], farm: pts[0], armEnds: pts.slice(0, 4), byChunk: new Map(), populated: false, villagers: [], route: pts };
+  return homeV;
+}
+function settlerTick(dt) {
+  settlerTick.t = (settlerTick.t || 0) - dt; if (settlerTick.t > 0) return; settlerTick.t = 2;
+  const v = homestead(); if (!v) return; S.settlers = S.settlers || [];
+  // someone new moves in once you've built enough and helped enough people (one every 2 days, up to 6)
+  const n = S.settlers.length, need = 120 * (n + 1);
+  if (n < 6 && S.rec.slept > 0 && S.rec.placed >= need && (S.rec.quests || 0) >= (S.mayor ? n : 2 * n) && (S.rec.days || 0) >= (S.lastSettlerDay ?? -2) + 2) {
+    const name = VILLAGER_NAMES[(Math.floor((S.rec.days || 0) * 7.3) + n * 5) % VILLAGER_NAMES.length], prof = SETTLER_PROFS[n];
+    S.settlers.push({ name, prof }); S.lastSettlerDay = S.rec.days || 0; v.populated = false; v.villagers.forEach(m => mobs.includes(m) && removeMob(m)); v.villagers = [];
+    toast(`🏡 ${name} the ${prof} has moved into your homestead! (${S.settlers.length} settler${S.settlers.length > 1 ? 's' : ''})`); sfx('craft'); saveGame();
+  }
+  const d = Math.hypot(v.x - P.pos.x, v.z - P.pos.z);
+  if (d < 60 && !v.populated && S.settlers.length) {
+    v.populated = true; v.villagers = S.settlers.map((st, i) => {
+      const g0 = MOB_BUILD.villager; MOB_BUILD.villager = (g) => { g.userData.prof = st.prof; g.userData.skin = ['#d9a77c', '#b07850', '#8a5a3a', '#f0c8a0'][i % 4]; g0(g); };
+      const p0 = v.route[i % v.route.length], m = spawnMob('villager', p0[0] + 0.5, p0[1], p0[2] + 0.5); MOB_BUILD.villager = g0;
+      const home = { inside: [v.x, v.y, v.z], door: p0, road: p0 };
+      m.name = st.name; m.prof = st.prof; m.vil = { v, home, idx: 200 + i }; m.wp = i % v.route.length; m.pause = 1; m.route = v.route.slice(i % 3).concat(v.route.slice(0, i % 3));
+      m.tag = nameTag(`${st.name} · ${st.prof}`); m.tag.position.y = 2.6; m.tag.visible = false; m.g.add(m.tag); return m;
+    });
+  }
+  if (v.populated && d > 90) { v.villagers.forEach(m => mobs.includes(m) && removeMob(m)); v.villagers = []; v.populated = false; }
+  if (v.populated) updateMarks(v);
+}
+function villagerHurt(m) {
+  m.scaredT = 5; m.talkT = 0; repChange(m.vil?.v, -1); sfx('deny');
+  toast(`${m.name}: "Ow! Help! I'm telling everyone!"`);
+  for (const o of mobs) if (o !== m && o.T.villager && !o.shop && o.pos.distanceTo(m.pos) < 20) o.scaredT = 3;
+}
 function talkTo(m) {
+  if (m.asleep) { toast(`${m.name} is asleep. 💤 Come back in the morning.`); return; }
+  if (repOf(m.vil.v) <= -3) { m.talkT = 2; toast(`${m.name}: "I don't deal with troublemakers. Leave us be."`); sfx('deny'); return; }
   const aq = activeQuest(m);
   if (aq) { m.talkT = 4; m.pause = Math.max(m.pause || 0, 3); openQuestDialog(m, aq, qDone(aq) && (aq.type !== 'courier' || aq.delivered) ? 'turnin' : 'active'); return; }
   const oq = questFor(m);
@@ -2961,7 +3014,7 @@ function talkTo(m) {
   if (S.villageGifts[k] !== day && !S.creative) {
     S.villageGifts[k] = day; const gifts = VILLAGER_GIFTS[m.prof], [gid, n] = gifts[Math.floor(Math.random() * gifts.length)];
     addItem(gid, n); toast(`${m.name}: "Here, take this!" (+${n} ${nameOf(gid)})`); sfx('craft');
-  } else { const lines = VILLAGER_LINES[m.prof]; toast(`${m.name}: "${lines[Math.floor(Math.random() * lines.length)]}"`); sfx('click'); }
+  } else { const lines = VILLAGER_LINES[m.prof]; toast(`${m.name}: "${S.mayor ? 'Good day, Mayor! ' : ''}${lines[Math.floor(Math.random() * lines.length)]}"`); sfx('click'); }
 }
 let villageT = 0;
 function villageTick(dt) {
@@ -3315,7 +3368,7 @@ function weaponStats() {
 }
 let atkCd = 0, swingAnim = 0;
 function hitMob(m, dmg, dir, kb = 1) {
-  if (m.T.villager) { m.talkT = 1.5; toast(`${m.name}: "Hey! Careful with that!"`); return; }
+  if (m.T.villager) { villagerHurt(m); return; }
   if (m.pet) { toast(`That's ${m.pet.name}, your ${m.type}!`); return; }
   if (P.sneak && (m.state === 'wander' || m.state === 'idle') && !(m.provoked > 0)) { dmg *= 2; toast('Sneak attack! ×2 damage'); }
   m.provoked = 12; m.hp -= dmg; m.hurt = 0.2; m.kb.set(dir.x * 7 * kb, 0, dir.z * 7 * kb); if (!m.T.fly) m.vel.y = Math.max(m.vel.y, 3 + 1.5 * kb);
@@ -3330,7 +3383,7 @@ function hitMob(m, dmg, dir, kb = 1) {
   }
 }
 function attack(m, dirV) {
-  if (m.T.villager) { if (atkCd > 0) return false; atkCd = 0.6; swingAnim = 1; m.talkT = 1.5; toast(`${m.name}: "Ow! Hey, watch it!"`); sfx('deny'); return true; } const w = weaponStats(); if (atkCd > 0) return false; atkCd = w.cd / tired(); spend(0.08); swingAnim = 1; const dir = dirV.clone().setY(0).normalize(); hitMob(m, w.dmg * (0.9 + Math.random() * 0.2), dir, w.kb || 1); return true; }
+  if (m.T.villager) { if (atkCd > 0) return false; atkCd = 0.6; swingAnim = 1; villagerHurt(m); return true; } const w = weaponStats(); if (atkCd > 0) return false; atkCd = w.cd / tired(); spend(0.08); swingAnim = 1; const dir = dirV.clone().setY(0).normalize(); hitMob(m, w.dmg * (0.9 + Math.random() * 0.2), dir, w.kb || 1); return true; }
 function hurtPlayer(amount, dir, src) {
   if (S.creative || amount <= 0) return;
   const dmg = (src === 'fall' ? amount : amount * (1 - armorReduction())) * (S.buffs.stone > 0 ? 0.5 : 1);
@@ -3588,7 +3641,7 @@ function frame() {
   } else highlight.visible = false;
 
   updateSky(dt);
-  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick();
+  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt);
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -3620,7 +3673,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
