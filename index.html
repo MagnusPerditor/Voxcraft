@@ -163,7 +163,7 @@ const SMELTER = 87, FORGE = 88, COPPER_ORE = 89, GOLD_ORE = 90, SILVER_ORE = 91,
 const RAW_COPPER = 133, RAW_GOLD = 134, COPPER = 135, GOLD = 136, SWORD0 = 137, ARMOR0 = 150;
 const DAGGER = 137, SHORT_SWORD = 138, LONG_SWORD = 139, ADV_SWORD = 140, EPIC_SWORD = 141;
 const BOW = 197, ARROW = 198, FIBER = 199, LIFE_CRYSTAL = 200, ESSENCE = 216;
-const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259;
+const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39;
 const WHOLE_CHICKEN = 242, TURKEY_BREAST = 243, WHOLE_TURKEY = 244, ROAST_TURKEY = 245;
 const PATH = 99;
 const STORAGE = 98, FEATHER = 229, RAW_POULTRY = 230, RAW_PORK = 231, COOKED_POULTRY = 232, COOKED_PORK = 233, BREAD = 234, ROAST_CORN = 235, COOKED_BEANS = 236, TOFU = 237, SALSA = 238, HOT_SAUCE = 239, STUFFED_PEPPER = 240, CHILI = 241;
@@ -179,7 +179,7 @@ const METALS = [ // quality order; tier = pickaxe tier it makes / needs
 ];
 const ARMOR_SLOTS = [['head', 'Helmet', 5, 2], ['chest', 'Chestplate', 8, 3], ['legs', 'Leggings', 7, 2.5], ['arms', 'Gauntlets', 4, 1.5]];
 const ARMOR_UI = [0, 3, 1, 2].map(k => ARMOR_SLOTS[k]); // shown as head, arms, chest, legs
-const armorId = (m, k) => ARMOR0 + m * 4 + k;
+const armorId = (m, k) => m < 6 ? ARMOR0 + m * 4 + k : 260 + (m - 6) * 4 + k; // leather & fur armor live at 260-267
 const LUSH_GRASS = 80, SANDSTONE = 81, CACTUS = 82, DEAD_BUSH = 83, FERN = 84, PALM_LOG = 85, PALM_LEAVES = 86;
 const FARMLAND = 27, WET_FARMLAND = 28, SAPLING = 29, CLAY = 38, CROP0 = 40, SEED0 = 110, PRODUCE0 = 120, HOE = 130, SHOVEL = 131, CAN = 132, CAN_MAX = 16;
 const CROPS = [
@@ -243,6 +243,7 @@ blk(CHEST, 'Treasure Chest', { tex: { top: 'chest_top', side: 'chest_side', bott
 blk(PATH, 'Dirt Path', { tex: { top: 'path', side: 'dirt', bottom: 'dirt' }, hard: 0.6, tool: 'shovel', drop: DIRT });
 blk(STORAGE, 'Storage Chest', { tex: { top: 'chest_top', side: 'chest_side', bottom: 'planks' }, opaque: false, hard: 1.2, tool: 'axe', shape: [0.06, 0, 0.06, 0.94, 0.86, 0.94] });
 blk(CHEST_OPEN, 'Opened Chest', { tex: { top: 'chest_open_top', side: 'chest_side', bottom: 'planks' }, opaque: false, hard: 1, tool: 'axe', drop: PLANKS, place: false, shape: [0.06, 0, 0.06, 0.94, 0.86, 0.94] });
+blk(ALCHEMY, 'Alchemy Table', { tex: { top: 'alchemy_top', side: 'alchemy_side', bottom: 'planks' }, hard: 1.8, tool: 'axe', light: 0.35 });
 blk(SMELTER, 'Smelter', { tex: { top: 'smelter_top', side: 'smelter_side', bottom: 'stonebrick' }, hard: 3.5, tool: 'pick', needs: 'pick', light: 0.5 });
 blk(FORGE, 'Forge', { tex: { top: 'forge_top', side: 'forge_side', bottom: 'stonebrick' }, hard: 4, tool: 'pick', needs: 'pick', light: 0.4 });
 blk(COPPER_ORE, 'Bedrock Copper Ore', { tex: 'copper_ore', hard: 8.5, tool: 'pick', needs: 'pick', tier: 2, drop: RAW_COPPER });
@@ -310,8 +311,11 @@ item(BEAR_CLAW, 'Bear Claw', { desc: 'A trophy. Traders pay a lot for these' });
 item(RING_VIGOR, 'Ring of Vigor', { acc: { hp: 2 }, gem: '#ff4a6a', desc: 'Accessory: +1 heart' });
 item(RING_FURY, 'Ring of Fury', { acc: { dmg: 1 }, gem: '#ff8a2a', desc: 'Accessory: +1 attack damage' });
 item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 'Accessory: +3 defence' });
+item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
+item(LANTERN, 'Lantern', { desc: 'Keep it on your hotbar: lights up everything around you' });
 item(CHARM_SWIFT, 'Charm of Swiftness', { acc: { spd: 0.15 }, gem: '#8affa0', desc: 'Accessory: move 15% faster' });
 item(HASTE_POT, 'Potion of Haste', { use: 'haste', desc: 'Drink: move 40% faster for 90 seconds' }); item(BOW, 'Bow', { kind: 'bow' }); item(ARROW, 'Arrow'); item(FIBER, 'Plant Fiber');
+METALS.push({ name: 'Leather', ore: HIDE, oreMul: 0.6, ingot: HIDE, col: '#a0703e', dark: '#5a3a1e', def: 1.3, dmg: 5, soft: true }, { name: 'Fur', ore: FUR, oreMul: 0.6, ingot: FUR, col: '#7a5636', dark: '#3a2414', def: 1.7, dmg: 5, soft: true, warm: true });
 METALS.forEach((m, i) => {
 
 
@@ -362,7 +366,7 @@ RECIPES.push(
   { out: [LIFE_CRYSTAL, 1], inp: [[GOLD, 3], [DIAMOND, 1]], st: FORGE },
   { out: [LIFE_CRYSTAL, 1], inp: [[ESSENCE, 3], [GOLD, 1]], st: FORGE },
   { out: [ARROW, 6], inp: [[STICK, 1], [COBBLE, 1], [FIBER, 1]], st: TABLE },
-  ...METALS.flatMap((m, i) => [ ...ARMOR_SLOTS.map(([, , n], k) => ({ out: [armorId(i, k), 1], inp: [[m.ingot, Math.max(2, Math.round(n * (m.ingot === ULTIMA ? 0.4 : m.oreMul)))], ...(k === 3 ? [[FIBER, 2]] : [[COAL, 1]])], st: FORGE }))]),
+  ...METALS.flatMap((m, i) => [ ...ARMOR_SLOTS.map(([, , n], k) => ({ out: [armorId(i, k), 1], inp: [[m.ingot, Math.max(2, Math.round(n * (m.ingot === ULTIMA ? 0.4 : m.oreMul)))], ...(m.soft ? [[FIBER, k === 1 ? 3 : 2]] : k === 3 ? [[FIBER, 2]] : [[COAL, 1]])], st: m.soft ? TABLE : FORGE }))]),
   { out: [SANDSTONE, 2], inp: [[SAND, 4]], st: TABLE }, { out: [PLANKS, 4], inp: [[PALM_LOG, 1]] });
 RECIPES.splice(4, 0, { out: [HOE, 1], inp: [[PLANKS, 2], [STICK, 2]] }, { out: [SHOVEL, 1], inp: [[COBBLE, 1], [STICK, 2]] }, { out: [CAN, 1], inp: [[PLANKS, 4], [COBBLE, 1]] });
 RECIPES.push(
@@ -381,12 +385,28 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
-RECIPES.push({ out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE }, { out: [HASTE_POT, 1], inp: [[GLIMMER_SCALE, 3], [PRODUCE0 + 6, 1]], st: TABLE });
+RECIPES.push({ out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
+RECIPES.push(
+  { out: [CLAW_CHARM, 1], inp: [[BEAR_CLAW, 2], [FUR, 1], [FIBER, 2]], st: TABLE }, { out: [LANTERN, 1], inp: [[IRON, 1], [TORCH, 1], [GLASS, 1]], st: TABLE },
+  { out: [ALCHEMY, 1], inp: [[PLANKS, 4], [GLASS, 3], [SILVER, 1]], st: TABLE },
+  // alchemy: potions, tonics, runes and jewellery
+  { out: [HASTE_POT, 1], inp: [[GLASS, 1], [GLIMMER_SCALE, 3], [PRODUCE0 + 6, 1]], st: ALCHEMY },
+  { out: [MIGHT_POT, 1], inp: [[GLASS, 1], [PRODUCE0 + 7, 2], [GLIMMER_SCALE, 1]], st: ALCHEMY },
+  { out: [STONE_POT, 1], inp: [[GLASS, 1], [PRODUCE0 + 3, 3], [CLAY, 2], [GLIMMER_SCALE, 1]], st: ALCHEMY },
+  { out: [STR_TONIC, 1], inp: [[ESSENCE, 3], [PRODUCE0 + 7, 2], [GOLD, 1]], st: ALCHEMY },
+  { out: [DEF_TONIC, 1], inp: [[ESSENCE, 3], [IRON, 4], [BEAR_CLAW, 1]], st: ALCHEMY },
+  { out: [DMG_RUNE, 1], inp: [[ESSENCE, 2], [SILVER, 2], [DIAMOND, 1]], st: ALCHEMY },
+  { out: [GUARD_RUNE, 1], inp: [[ESSENCE, 2], [IRON, 3], [GLIMMER_SCALE, 2]], st: ALCHEMY },
+  { out: [SWIFT_RUNE, 1], inp: [[ESSENCE, 2], [FEATHER, 4], [GOLD, 1]], st: ALCHEMY },
+  { out: [RING_VIGOR, 1], inp: [[GOLD, 2], [DIAMOND, 1], [ESSENCE, 1]], st: ALCHEMY },
+  { out: [RING_FURY, 1], inp: [[GOLD, 2], [DIAMOND, 1], [BEAR_CLAW, 1]], st: ALCHEMY },
+  { out: [AMULET_WARD, 1], inp: [[SILVER, 3], [DIAMOND, 1], [GLIMMER_SCALE, 2]], st: ALCHEMY },
+  { out: [CHARM_SWIFT, 1], inp: [[SILVER, 2], [FEATHER, 4], [ESSENCE, 1]], st: ALCHEMY });
 RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { out: [RABBIT_STEW, 1], inp: [[RABBIT, 1], [PRODUCE0 + 2, 1], [PRODUCE0 + 8, 1]], st: FURNACE }, { out: [COOKED_PORK, 1], inp: [[ACORN, 6]], st: FURNACE });
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -490,6 +510,8 @@ function buildTiles() {
   const gem = (name, col, glow, seed, base = 'bedrock') => { const vo = voronoi(seed, 3); tile(name, (u, v, x, y) => { const [d1, , id] = vo(u, v); const r = 0.05 + id * 0.03; const vv = voronoi; if (d1 < r) { const f = 1 - d1 / r; return sh(col, 0.65 + 0.6 * f * (Math.sin((u + v) * 90) > 0 ? 1 : 0.8)); } const s0 = px(base, x, y); return glow && d1 < r * 1.8 ? mixc(s0, col, 0.35 * (1 - (d1 - r) / (r * 0.8))) : glow ? sh(s0, 0.7) : s0; }); };
   gem('diamond_ore', [110, 236, 232], false, 106); gem('ultima_ore', [190, 90, 255], true, 107);
   tile('smelter_side', (u, v, x, y) => { const s = px('stonebrick', x, y); if (u > 0.3 && u < 0.7 && v > 0.55 && v < 0.82) return mixc([30, 22, 20], [255, 120, 30], smooth(0.6, 0.82, v) * (0.6 + 0.4 * nS(u, v))); if (v > 0.2 && v < 0.27 && ((u * 6) % 1) < 0.6 && u > 0.15 && u < 0.85) return [40, 36, 36]; return s; });
+  tile('alchemy_top', (u, v) => { const c = plankC(u, v), b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.06) return sh(c, 0.55); const fl = [[0.3, 0.3, '#8a3cff'], [0.7, 0.32, '#3cd08a'], [0.5, 0.7, '#ff4a6a']]; for (const [fx, fy, col] of fl) { const d = Math.hypot(u - fx, v - fy); if (d < 0.13) { const k = parseInt(col.slice(1), 16), rgb = [k >> 16, (k >> 8) & 255, k & 255]; return d < 0.1 ? mixc(rgb, [255, 255, 255], 0.25 * (1 - d / 0.1) + 0.15 * nS(u, v)) : [230, 230, 240]; } } return c; });
+  tile('alchemy_side', (u, v) => { const c = sh(plankC(u, v), 0.72); if (v < 0.12) return sh(c, 0.7); if (v > 0.28 && v < 0.62) { for (const [x0, col] of [[0.18, [138, 60, 255]], [0.46, [60, 208, 138]], [0.72, [255, 74, 106]]]) if (u > x0 && u < x0 + 0.12) return v < 0.36 ? [200, 200, 210] : mixc(col, [255, 255, 255], 0.15 * nS(u, v)); } return c; });
   tile('smelter_top', (u, v, x, y) => { const dx = u - 0.5, dy = v - 0.5, r = Math.sqrt(dx * dx + dy * dy); if (r < 0.26) return mixc([255, 220, 120], [230, 90, 20], r / 0.26 + 0.2 * nS(u, v)); if (r < 0.32) return [70, 66, 66]; return px('stonebrick', x, y); });
   tile('forge_top', (u, v, x, y) => { if (u > 0.18 && u < 0.82 && v > 0.3 && v < 0.62) { const k = 0.7 + 0.3 * nS(u, v) + (v < 0.36 ? 0.2 : 0); return sh([70, 72, 78], k); } if (u > 0.58 && u < 0.66 && v > 0.62 && v < 0.9) return [110, 80, 50]; if (u > 0.5 && u < 0.74 && v > 0.7 && v < 0.78) return [150, 150, 160]; return sh(px('stonebrick', x, y), 0.75); });
   tile('forge_side', (u, v) => { const row = Math.floor(v * 4), fv = v * 4 - row, fu = (u * 2 + (row % 2) * 0.5) % 1; if (u > 0.25 && u < 0.75 && v > 0.45 && v < 0.8) return mixc([255, 200, 90], [180, 40, 10], (v - 0.45) / 0.35 * 0.5 + 0.5 * nS(u, v)); if (fv < 0.08 || fu < 0.04) return [50, 46, 46]; return sh([96, 70, 62], 0.75 + 0.3 * nS(u, v)); });
@@ -595,31 +617,40 @@ for (const b of B) if (b) {
   b.faces = typeof t === 'string' ? Array(6).fill(L(t)) : [L(t.side), L(t.side), L(t.top), L(t.bottom), L(t.side), L(t.side)];
 }
 
+function torchBox(get, x, y, z) {
+  if (B[get(x, y - 1, z)]?.solid) return B[TORCH].shape;
+  if (B[get(x + 1, y, z)]?.solid) return [0.72, 0.22, 0.43, 0.86, 0.84, 0.57];
+  if (B[get(x - 1, y, z)]?.solid) return [0.14, 0.22, 0.43, 0.28, 0.84, 0.57];
+  if (B[get(x, y, z + 1)]?.solid) return [0.43, 0.22, 0.72, 0.57, 0.84, 0.86];
+  if (B[get(x, y, z - 1)]?.solid) return [0.43, 0.22, 0.14, 0.57, 0.84, 0.28];
+  return B[TORCH].shape;
+}
 const VS = `
 attribute float layer; attribute float shade; attribute float sky; attribute float torch;
-varying vec2 vUv; flat varying float vLayer; varying float vShade; varying float vSky; varying float vTorch; varying float vDist;
+varying vec2 vUv; flat varying float vLayer; varying float vShade; varying float vSky; varying float vTorch; varying float vDist; varying vec3 vWorld;
 uniform float uTime; uniform float uWater;
 void main(){
   vec3 p = position;
   if (uWater > 0.5) { vec4 w = modelMatrix * vec4(p, 1.0); p.y += (sin(w.x * 1.3 + uTime * 1.6) + sin(w.z * 1.1 + uTime * 1.3)) * 0.025 * step(0.5, fract(p.y)); }
-  vUv = uv; vLayer = layer; vShade = shade; vSky = sky; vTorch = torch;
+  vUv = uv; vLayer = layer; vShade = shade; vSky = sky; vTorch = torch; vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
 }`;
 const FS = `
 precision highp sampler2DArray;
 layout(location = 0) out highp vec4 outColor;
-uniform sampler2DArray uTex; uniform float uSun; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uWater; uniform float uTime;
-varying vec2 vUv; flat varying float vLayer; varying float vShade; varying float vSky; varying float vTorch; varying float vDist;
+uniform sampler2DArray uTex; uniform float uSun; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uWater; uniform float uTime; uniform vec3 uHand; uniform float uHandR;
+varying vec2 vUv; flat varying float vLayer; varying float vShade; varying float vSky; varying float vTorch; varying float vDist; varying vec3 vWorld;
 void main(){
   vec2 uv = vUv; if (uWater > 0.5) uv += vec2(uTime * 0.03, uTime * 0.017);
   vec4 t = texture(uTex, vec3(uv, vLayer));
   if (uWater < 0.5 && t.a < 0.5) discard;
-  vec3 light = vec3(max(vSky * uSun, 0.05)) + vTorch * vec3(1.0, 0.78, 0.5);
+  float hd = uHandR > 0.0 ? max(0.0, 1.0 - distance(vWorld, uHand) / uHandR) : 0.0;
+  vec3 light = vec3(max(vSky * uSun, 0.05)) + max(vTorch, hd * hd * 1.15) * vec3(1.0, 0.78, 0.5);
   vec3 c = t.rgb * vShade * min(light, vec3(1.25));
   float f = clamp((vDist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
   outColor = vec4(mix(c, uFog, f), uWater > 0.5 ? 0.78 : 1.0);
 }`;
-const U = { uTex: { value: atlas }, uSun: { value: 1 }, uFog: { value: new THREE.Vector3(0.5, 0.7, 0.9) }, uFogNear: { value: 50 }, uFogFar: { value: 90 }, uWater: { value: 0 }, uTime: { value: 0 } };
+const U = { uTex: { value: atlas }, uSun: { value: 1 }, uFog: { value: new THREE.Vector3(0.5, 0.7, 0.9) }, uFogNear: { value: 50 }, uFogFar: { value: 90 }, uWater: { value: 0 }, uTime: { value: 0 }, uHand: { value: new THREE.Vector3() }, uHandR: { value: 0 } };
 const matOpaque = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: U, vertexShader: VS, fragmentShader: FS });
 const matWater = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uWater: { value: 1 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 
@@ -1032,7 +1063,7 @@ function meshChunk(c) {
       for (const q of quads) pushQuad(O, q.map(p => [x + p[0], y + p[1], z + p[2]]), quv, layer, [0.95, 0.95, 0.95, 0.95], [sk, sk, sk, sk], [tq, tq, tq, tq]);
       continue;
     }
-    const isW = id === WATER, box = def.shape, buf = isW ? W : O;
+    const isW = id === WATER, box = id === TORCH ? torchBox(get, x, y, z) : def.shape, buf = isW ? W : O;
     const wTop = isW && get(x, y + 1, z) !== WATER ? 0.88 : 1;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2], nid = get(nx, ny, nz);
@@ -1190,6 +1221,8 @@ function drawItemIcon(g, id) {
     case COIN: for (const [x, y] of [[22, 40], [38, 36], [30, 26]]) { g.fillStyle = '#a8801c'; g.beginPath(); g.ellipse(x, y + 3, 14, 9, 0, 0, 7); g.fill(); g.fillStyle = '#f4cc4a'; g.beginPath(); g.ellipse(x, y, 14, 9, 0, 0, 7); g.fill(); g.fillStyle = '#c89a2a'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText('⛁', x, y + 4); g.textAlign = 'left'; } break;
     case RING_VIGOR: case RING_FURY: { g.strokeStyle = '#c9961e'; g.lineWidth = 7; g.beginPath(); g.arc(32, 38, 16, 0, 7); g.stroke(); g.strokeStyle = '#ffe28a'; g.lineWidth = 2; g.beginPath(); g.arc(32, 38, 16, 3.6, 5.2); g.stroke(); blob(IT[id].gem, [[32, 8], [42, 18], [32, 28], [22, 18]]); break; }
     case AMULET_WARD: { g.strokeStyle = '#c9961e'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 8); g.quadraticCurveTo(32, 40, 50, 8); g.stroke(); blob('#c9961e', [[32, 30], [46, 42], [32, 58], [18, 42]]); blob(IT[id].gem, [[32, 35], [41, 43], [32, 52], [23, 43]]); break; }
+    case CLAW_CHARM: { g.strokeStyle = '#7a5636'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 8); g.quadraticCurveTo(32, 36, 50, 8); g.stroke(); for (const dx of [-10, 0, 10]) blob('#f2eedc', [[32 + dx - 4, 30], [32 + dx + 4, 30], [32 + dx + 5, 46], [32 + dx + 1, 58], [32 + dx - 2, 46]]); break; }
+    case LANTERN: { g.fillStyle = '#3a3a40'; g.fillRect(22, 10, 20, 6); g.fillRect(18, 52, 28, 6); g.strokeStyle = '#3a3a40'; g.lineWidth = 3; g.beginPath(); g.arc(32, 10, 7, Math.PI, 0); g.stroke(); const gr = g.createRadialGradient(32, 34, 2, 32, 34, 16); gr.addColorStop(0, '#fff6c0'); gr.addColorStop(0.5, '#ffc040'); gr.addColorStop(1, '#a86010'); g.fillStyle = gr; g.fillRect(21, 16, 22, 36); g.strokeStyle = '#3a3a40'; g.lineWidth = 2; g.strokeRect(21, 16, 22, 36); g.beginPath(); g.moveTo(32, 16); g.lineTo(32, 52); g.stroke(); break; }
     case CHARM_SWIFT: { blob('#e8f4ff', [[20, 56], [26, 30], [40, 8], [46, 20], [38, 40]]); line('#8affa0', 3, [[20, 56], [40, 12]]); g.fillStyle = '#8affa0'; g.beginPath(); g.arc(20, 56, 4, 0, 7); g.fill(); break; }
     case DMG_RUNE: case SWIFT_RUNE: case GUARD_RUNE: {
       const col = { [DMG_RUNE]: '#ff6a5a', [SWIFT_RUNE]: '#6ae0ff', [GUARD_RUNE]: '#8affa0' }[id];
@@ -1301,7 +1334,7 @@ function armorReduction() { return Math.min(0.8, armorPoints() * 0.035); }
 function accBonus(k) { return S.acc.reduce((a, st) => a + (st ? IT[st.id].acc[k] || 0 : 0), 0); }
 function maxHP() { return S.maxHp + accBonus('hp'); }
 function armorPoints() { return Object.entries(S.armor).reduce((a, [k, id]) => a + (id ? IT[id].points + (S.armorBuff[k] || 0) : 0), 0) + S.defBonus + accBonus('def'); }
-const isAdvanced = id => id && IT[id]?.armor && IT[id].metal >= 2; // Silver, Gold, Diamond, Ultima
+const isAdvanced = id => id && IT[id]?.armor && IT[id].metal >= 2 && !METALS[IT[id].metal].soft; // Silver, Gold, Diamond, Ultima
 const armorBarOn = () => Object.values(S.armor).some(isAdvanced);
 function eat(sid, it) {
   if (S.creative) { toast('No hunger in Creative'); return true; }
@@ -1349,13 +1382,13 @@ function takeItem(id, n = 1) {
   drawHotbar(); return true;
 }
 function nearStations() {
-  const r = { [TABLE]: false, [FURNACE]: false, [SMELTER]: false, [FORGE]: false }, fx = Math.floor(P.pos.x), fy = Math.floor(P.pos.y), fz = Math.floor(P.pos.z);
+  const r = { [TABLE]: false, [FURNACE]: false, [SMELTER]: false, [FORGE]: false, [ALCHEMY]: false }, fx = Math.floor(P.pos.x), fy = Math.floor(P.pos.y), fz = Math.floor(P.pos.z);
   for (let y = -2; y <= 3; y++) for (let z = -4; z <= 4; z++) for (let x = -4; x <= 4; x++) { const id = getBlock(fx + x, fy + y, fz + z); if (id in r) r[id] = true; }
   return r;
 }
 let stations = { [TABLE]: false, [FURNACE]: false, [SMELTER]: false, [FORGE]: false };
-const STATION_NAME = { [TABLE]: 'Bench', [FURNACE]: 'Furnace', [SMELTER]: 'Smelter', [FORGE]: 'Forge' };
-let recipeTab = 0; const TABS = [['All', null], ['Hand', 0], ['Bench', TABLE], ['Furnace', FURNACE], ['Smelter', SMELTER], ['Forge', FORGE], ['Armor', 'armor'], ['Weapons', 'weapon']];
+const STATION_NAME = { [TABLE]: 'Bench', [FURNACE]: 'Furnace', [SMELTER]: 'Smelter', [FORGE]: 'Forge', [ALCHEMY]: 'Alchemy' };
+let recipeTab = 0; const TABS = [['All', null], ['Hand', 0], ['Bench', TABLE], ['Furnace', FURNACE], ['Smelter', SMELTER], ['Forge', FORGE], ['Alchemy', ALCHEMY], ['Armor', 'armor'], ['Weapons', 'weapon']];
 const canCraft = r => (!r.st || stations[r.st] || S.creative) && r.inp.every(([id, n]) => countOf(id) >= n);
 function craft(r) {
   stations = nearStations();
@@ -1698,8 +1731,8 @@ function drawMenu() {
   const X = 520;
   g.fillStyle = '#9fb0c8'; g.font = '600 16px system-ui'; g.fillText('Crafting', X, 92);
   g.font = '13px system-ui'; let sx = X + 80;
-  for (const st of [TABLE, FURNACE, SMELTER, FORGE]) { const t = (stations[st] ? '✓ ' : '✗ ') + STATION_NAME[st]; g.fillStyle = stations[st] ? '#7fe0a0' : '#d98080'; g.fillText(t, sx, 92); sx += g.measureText(t).width + 16; }
-  TABS.forEach(([lbl], i) => mbtn(g, X + i * 61, 102, 58, 32, lbl, () => { recipeTab = i; recipeScroll = 0; drawMenu(); }, true, i === recipeTab, 13));
+  for (const st of [TABLE, FURNACE, SMELTER, FORGE, ALCHEMY]) { const t = (stations[st] ? '✓ ' : '✗ ') + STATION_NAME[st]; g.fillStyle = stations[st] ? '#7fe0a0' : '#d98080'; g.fillText(t, sx, 92); sx += g.measureText(t).width + 10; }
+  TABS.forEach(([lbl], i) => mbtn(g, X + i * 55, 102, 53, 32, lbl, () => { recipeTab = i; recipeScroll = 0; drawMenu(); }, true, i === recipeTab, 12));
   const tabSt = TABS[recipeTab][1];
   const shown = RECIPES.filter(r => tabSt === null || (tabSt === 'armor' ? IT[r.out[0]]?.armor : tabSt === 'weapon' ? (IT[r.out[0]]?.weapon || r.out[0] === BOW || r.out[0] === ARROW) : tabSt === 0 ? !r.st : r.st === tabSt));
   recipeScroll = clamp(recipeScroll, 0, Math.max(0, shown.length - VISIBLE_RECIPES));
@@ -1748,6 +1781,8 @@ function drawStorage(g) {
   const slot = (x, y, sz, st, fn) => { g.fillStyle = hovIn(x, y, sz, sz) ? '#3a3020' : '#241c12'; g.beginPath(); g.roundRect(x, y, sz, sz, 7); g.fill(); if (st) { g.drawImage(getIcon(st.id), x + 5, y + 5, sz - 10, sz - 10); if (st.n > 1) { g.font = 'bold 13px system-ui'; g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(st.n, x + sz - 4, y + sz - 4); g.textAlign = 'left'; } } menuRects.push({ x, y, w: sz, h: sz, fn, tip: st ? stackName(st) : '' }); };
   g.fillStyle = '#ffd27a'; g.font = '700 26px system-ui'; g.fillText('Storage Chest', 28, 46);
   mbtn(g, 892, 16, 112, 42, 'Close', () => setMenu(false));
+  mbtn(g, 312, 16, 150, 42, 'Quick stack', () => { const n = quickStack(box); toast(n ? `Stacked ${n} item${n === 1 ? '' : 's'} into the chest` : 'Nothing in your Backpack matches this chest'); drawMenu(); }, true, false, 15);
+  mbtn(g, 470, 16, 160, 42, 'Sort chest', () => { sortStacks(box); sfx('click'); drawMenu(); }, true, false, 15);
   mbtn(g, 640, 16, 240, 42, 'Store all from Backpack', () => { for (let i = HOTBAR; i < 39; i++) { const st = S.slots[i]; if (!st) continue; let k = box.findIndex(b => b && b.id === st.id && b.n < maxStack(st.id) && !b.ench && !st.ench); if (k < 0) k = box.indexOf(null); if (k < 0) break; if (box[k]) { const m = Math.min(st.n, maxStack(st.id) - box[k].n); box[k].n += m; st.n -= m; if (!st.n) S.slots[i] = null; } else { box[k] = st; S.slots[i] = null; } } drawHotbar(); drawMenu(); });
   for (let i = 0; i < 27; i++) slot(28 + (i % 9) * 60, 76 + Math.floor(i / 9) * 60, 54, box[i], () => containerClick(box, i));
   g.fillStyle = '#9fb0c8'; g.font = '600 15px system-ui'; g.fillText('Backpack', 28, 278);
@@ -1768,6 +1803,23 @@ function invCat(id) {
   if (it?.rune || it?.use || id === LIFE_CRYSTAL || id === ESSENCE || id === STR_TONIC || id === DEF_TONIC) return 'magic';
   if (id < 100 || id === DOOR) return 'blocks';
   return 'materials';
+}
+// move Backpack items into a container, but only kinds the container already holds
+function quickStack(box) {
+  let moved = 0;
+  for (let i = HOTBAR; i < HOTBAR + BACKPACK; i++) {
+    const st = S.slots[i]; if (!st || st.ench || !box.some(b => b && b.id === st.id)) continue;
+    for (let k = 0; k < box.length && st.n > 0; k++) { const b = box[k]; if (b && b.id === st.id && !b.ench && b.n < maxStack(b.id)) { const t = Math.min(st.n, maxStack(b.id) - b.n); b.n += t; st.n -= t; moved += t; } }
+    for (let k = 0; k < box.length && st.n > 0; k++) if (!box[k]) { box[k] = { id: st.id, n: st.n }; moved += st.n; st.n = 0; }
+    if (st.n <= 0) S.slots[i] = null;
+  }
+  if (moved) { sfx('click'); drawHotbar(); saveGame(); } return moved;
+}
+function sortStacks(box) {
+  const order = BAG_CATS.map(c => c[0]), stacks = [];
+  for (let k = 0; k < box.length; k++) { const st = box[k]; box[k] = null; if (!st) continue; const m = !st.ench && stacks.find(o => o.id === st.id && !o.ench && o.n < maxStack(o.id)); if (m) { const t = Math.min(st.n, maxStack(m.id) - m.n); m.n += t; st.n -= t; } if (st.n > 0) stacks.push(st); }
+  stacks.sort((a, b) => order.indexOf(invCat(a.id)) - order.indexOf(invCat(b.id)) || a.id - b.id || b.n - a.n);
+  stacks.forEach((st, i) => box[i] = st);
 }
 function sortBackpack() {
   if (S.creative) return;
@@ -1993,7 +2045,7 @@ function useAt(hit) {
   }
   if (id === CHEST) { openChest(hit.x, hit.y, hit.z); return; }
   if (id === STORAGE) { S.storageView = `${hit.x},${hit.y},${hit.z}`; setMenu(true); return; }
-  if (id === TABLE || id === FURNACE || id === SMELTER || id === FORGE) { const t = id === FORGE ? TABS.findIndex(tb => tb[1] === 'armor') : TABS.findIndex(tb => tb[1] === id); if (t >= 0) { recipeTab = t; recipeScroll = 0; } setMenu(true); return; }
+  if (id === TABLE || id === FURNACE || id === SMELTER || id === FORGE || id === ALCHEMY) { const t = id === FORGE ? TABS.findIndex(tb => tb[1] === 'armor') : TABS.findIndex(tb => tb[1] === id); if (t >= 0) { recipeTab = t; recipeScroll = 0; } setMenu(true); return; }
   const sel = selId(); if (sel == null) return;
   if (countOf(sel) <= 0) { toast(`Out of ${nameOf(sel)}`); sfx('deny'); return; }
   if (sel === CAN) {
@@ -2183,6 +2235,7 @@ function updateSky(dt) {
   moonMesh.position.copy(hp).addScaledVector(sd, -200); moonMesh.lookAt(hp);
   stars.position.copy(hp); stars.material.opacity = (1 - day) * 0.9;
   U.uTime.value += dt;
+  { const r = handLightRadius(); U.uHandR.value = r ? r * (0.96 + 0.04 * Math.sin(U.uTime.value * 9) * Math.sin(U.uTime.value * 5.3)) : 0; camera.getWorldPosition(U.uHand.value); }
 }
 
 // =====================================================================
@@ -2870,7 +2923,10 @@ function clearMobs() { while (mobs.length) removeMob(mobs[0]); }
 function spawnBits(pos, col, n, up = 0.6) {
   for (let i = 0; i < n; i++) { const mesh = new THREE.Mesh(BOXG, glow(col)); mesh.scale.setScalar(0.08 + Math.random() * 0.06); mesh.position.set(pos.x, pos.y + up, pos.z); scene.add(mesh); bits.push({ mesh, vel: new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4), life: 0.6 + Math.random() * 0.3 }); }
 }
+// a lantern anywhere on the hotbar, or a torch in your hand, lights up the area around you
+function handLightRadius() { if (S.slots.slice(0, HOTBAR).some(st => st && st.id === LANTERN)) return 10; return selId() === TORCH ? 7 : 0; }
 function lightNear(x, y, z, r) {
+  if (handLightRadius() && Math.hypot(P.pos.x - x, P.pos.z - z) < handLightRadius() + 2) return true;
   const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = chunks.get(ckey(cx + dx, cz + dz)); if (c) for (const L of c.lights) if (Math.abs(L[0] - x) < r && Math.abs(L[1] - y) < r && Math.abs(L[2] - z) < r) return true; }
   return false;
@@ -3375,7 +3431,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
