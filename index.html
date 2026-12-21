@@ -59,6 +59,9 @@
   .touchmode #hotbar{left:calc(50% - 40px)}
   .touchhelp{display:none}
   .touchmode .touchhelp{display:block;font-size:13px;opacity:.85;margin:8px 0 14px;line-height:1.6}
+  #updBar{white-space:nowrap;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;background:rgba(18,30,48,.95);border:1px solid #5a9be0;border-radius:12px;padding:8px 10px 8px 16px;color:#e8f2ff;font:600 14px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  #updBar button{white-space:nowrap;background:#3c8f5a;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer}
+  #updBar .x{background:transparent;color:#9fb0c8;padding:8px 6px}
   #vrbtn{position:fixed;right:14px;bottom:14px;padding:10px 18px;border-radius:22px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.5);color:#fff;font:600 14px system-ui;cursor:pointer;z-index:40}
 </style>
 <script type="importmap">
@@ -108,6 +111,7 @@
 
 <div id="hurt"></div>
 <div id="webbed"></div>
+<div id="updBar" class="hidden">✨ New version ready <button id="updGo">Update now</button><button class="x" id="updLater">Later</button></div>
 <div id="hud" class="hidden">
   <div id="cross"></div>
   <div id="info"></div>
@@ -2316,6 +2320,29 @@ $('exportBtn').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 // ask the browser to keep this world even when the device is short on space (Home Screen apps, Chrome, Firefox)
+// ---- update check: when the copy on the server changes, offer a one-tap reload (your world is saved first)
+const upd = { tag: null, shown: false, snoozeUntil: 0 };
+async function serverTag() {
+  const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store' });
+  if (!r.ok) return null; return r.headers.get('etag') || r.headers.get('last-modified');
+}
+async function checkUpdate() {
+  if (location.protocol !== 'https:' || !navigator.onLine || upd.shown || Date.now() < upd.snoozeUntil) return;
+  try {
+    const t = await serverTag(); if (!t) return;
+    if (!upd.tag) { upd.tag = t; return; }
+    if (t !== upd.tag) {
+      upd.shown = true;
+      if (renderer.xr.isPresenting) toast('A new version of Voxcraft is ready: exit VR to update');
+      else $('updBar').classList.remove('hidden');
+    }
+  } catch (e) {}
+}
+$('updGo').onclick = () => { saveGame(); navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); setTimeout(() => location.reload(), 150); };
+$('updLater').onclick = () => { $('updBar').classList.add('hidden'); upd.shown = false; upd.snoozeUntil = Date.now() + 30 * 60e3; };
+setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 10 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkUpdate, 1500); });
+window.addEventListener('online', () => setTimeout(checkUpdate, 1500));
 function askPersist() { if (!navigator.storage?.persist) return; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); }
 askPersist();
 $('importBtn').onclick = () => $('importFile').click();

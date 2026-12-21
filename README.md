@@ -35,4 +35,5 @@ A Minecraft-style voxel world in a single web page: explore endless biomes, mine
 
 - The world autosaves every 20 seconds, when you pause, and when you switch away from the app. Saves stay on each device (no sync).
 - **iPhone/iPad:** play from the Home Screen icon, not a Safari tab. Home Screen web apps keep their data; Safari tabs can lose site data after about 7 days unused. The Home Screen app and Safari keep separate worlds.
+- **Updates:** when a new version is pushed, the game shows *New version ready → Update now* (it saves first, then reloads). Never delete the Home Screen app to update; that deletes its world.
 - **Backups / moving a world:** title screen → **Export save** (on phones this opens the share sheet: *Save to Files* puts it in iCloud Drive) and **Import save** to load it on another device.
