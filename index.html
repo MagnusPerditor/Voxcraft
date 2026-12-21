@@ -99,11 +99,12 @@
         <tr><td>Right mouse</td><td>Place / use</td></tr>
         <tr><td>1-9 / wheel</td><td>Hotbar</td></tr>
         <tr><td>E · C · J</td><td>Inventory · Character · Quests</td></tr>
+        <tr><td>M · L</td><td>Map · Journal</td></tr>
         <tr><td>F · Esc</td><td>Fly (Creative) · pause</td></tr>
       </table></div>
     </div>
     <div class="small">
-      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="newBtn">New world</button>
+      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="syncBtn" style="display:none">🔗 Link sync file</button><button id="newBtn">New world</button>
       <input type="file" id="importFile" accept=".json,application/json,text/plain" class="hidden">
     </div>
   </div>
@@ -164,7 +165,7 @@ const SMELTER = 87, FORGE = 88, COPPER_ORE = 89, GOLD_ORE = 90, SILVER_ORE = 91,
 const RAW_COPPER = 133, RAW_GOLD = 134, COPPER = 135, GOLD = 136, SWORD0 = 137, ARMOR0 = 150;
 const DAGGER = 137, SHORT_SWORD = 138, LONG_SWORD = 139, ADV_SWORD = 140, EPIC_SWORD = 141;
 const BOW = 197, ARROW = 198, FIBER = 199, LIFE_CRYSTAL = 200, ESSENCE = 216;
-const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278;
+const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278, MAP = 279;
 const WHOLE_CHICKEN = 242, TURKEY_BREAST = 243, WHOLE_TURKEY = 244, ROAST_TURKEY = 245;
 const PATH = 99;
 const STORAGE = 98, FEATHER = 229, RAW_POULTRY = 230, RAW_PORK = 231, COOKED_POULTRY = 232, COOKED_PORK = 233, BREAD = 234, ROAST_CORN = 235, COOKED_BEANS = 236, TOFU = 237, SALSA = 238, HOT_SAUCE = 239, STUFFED_PEPPER = 240, CHILI = 241;
@@ -315,6 +316,7 @@ item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 
 item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
 item(FISH_ROD, 'Fishing Rod', { desc: 'Use it facing water to cast; use again when a fish bites' }); item(BAIT, 'Bait Worm', { desc: 'Carry bait and fish bite twice as fast (one per cast)' });
 item(TROUT, 'Raw Trout', { food: 2 }); item(COD, 'Raw Cod', { food: 2 }); item(COOKED_TROUT, 'Grilled Trout', { food: 9, cooked: true }); item(COOKED_COD, 'Baked Cod', { food: 11, cooked: true }); item(OLD_BOOT, 'Old Boot', { desc: 'Somebody lost this. Worthless.' });
+item(MAP, 'Map', { desc: 'Keep it with you and press M (or use it) to see everywhere you have explored' });
 item(EGG, 'Egg', { food: 1 }); item(FRIED_EGG, 'Fried Egg', { food: 5, cooked: true });
 item(LANTERN, 'Lantern', { desc: 'Keep it on your hotbar: lights up everything around you' });
 item(CHARM_SWIFT, 'Charm of Swiftness', { acc: { spd: 0.15 }, gem: '#8affa0', desc: 'Accessory: move 15% faster' });
@@ -389,6 +391,7 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
+RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE });
 RECIPES.push({ out: [FRIED_EGG, 1], inp: [[EGG, 1]], st: FURNACE }, { out: [BREAD, 2], inp: [[PRODUCE0, 3], [EGG, 1]], st: FURNACE });
 RECIPES.push({ out: [FISH_ROD, 1], inp: [[STICK, 3], [FIBER, 3]], st: TABLE }, { out: [BAIT, 4], inp: [[RAT_MEAT, 1]] }, { out: [COOKED_TROUT, 1], inp: [[TROUT, 1]], st: FURNACE }, { out: [COOKED_COD, 1], inp: [[COD, 1]], st: FURNACE }, { out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
 RECIPES.push(
@@ -411,7 +414,7 @@ RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { ou
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -1212,6 +1215,7 @@ function drawItemIcon(g, id) {
     case FISH_ROD: { line('#8a5a2a', 4, [[12, 56], [50, 8]]); g.strokeStyle = '#e8e8f0'; g.lineWidth = 1; g.beginPath(); g.moveTo(50, 8); g.quadraticCurveTo(58, 30, 54, 50); g.stroke(); g.fillStyle = '#e04040'; g.beginPath(); g.arc(54, 52, 4, 0, 7); g.fill(); g.fillStyle = '#c0c0c8'; g.beginPath(); g.arc(20, 46, 5, 0, 7); g.fill(); break; }
     case BAIT: { g.strokeStyle = '#d87a8a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 40); g.bezierCurveTo(24, 18, 38, 56, 50, 26); g.stroke(); g.lineCap = 'butt'; break; }
     case TROUT: case COOKED_TROUT: case COD: case COOKED_COD: { const raw = id === TROUT || id === COD, c = id === TROUT ? '#8aa86a' : id === COD ? '#a8a090' : '#c08040', d = raw ? (id === TROUT ? '#5a7a4a' : '#7a7468') : '#7a4a20'; blob(c, [[6, 32], [18, 20], [40, 19], [50, 32], [40, 45], [18, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === TROUT) { g.fillStyle = '#e88a8a'; g.fillRect(14, 30, 30, 4); } g.fillStyle = '#111'; g.beginPath(); g.arc(14, 29, 2, 0, 7); g.fill(); break; }
+    case MAP: { blob('#e8dcb8', [[8, 12], [24, 8], [40, 12], [56, 8], [56, 52], [40, 56], [24, 52], [8, 56]]); g.strokeStyle = '#a89870'; g.lineWidth = 1; for (const x of [24, 40]) { g.beginPath(); g.moveTo(x, 10); g.lineTo(x, 54); g.stroke(); } g.fillStyle = '#6aa860'; g.beginPath(); g.ellipse(22, 28, 9, 7, 0, 0, 7); g.fill(); g.fillStyle = '#5a8ad8'; g.beginPath(); g.ellipse(42, 40, 8, 6, 0.4, 0, 7); g.fill(); g.strokeStyle = '#c03030'; g.lineWidth = 3; g.beginPath(); g.moveTo(34, 20); g.lineTo(40, 26); g.moveTo(40, 20); g.lineTo(34, 26); g.stroke(); break; }
     case EGG: case FRIED_EGG: if (id === EGG) { g.fillStyle = '#f4ecd8'; g.beginPath(); g.ellipse(32, 34, 14, 19, 0, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(27, 27, 4, 6, -0.4, 0, 7); g.fill(); } else { blob('#fbfbf4', [[10, 30], [20, 14], [42, 12], [56, 28], [48, 50], [22, 52]]); g.fillStyle = '#f4b820'; g.beginPath(); g.arc(32, 32, 10, 0, 7); g.fill(); } break;
     case OLD_BOOT: blob('#5a4030', [[16, 12], [34, 12], [34, 38], [54, 44], [54, 56], [14, 56]]); break;
     case CAVEFISH: case GRILLED_FISH: { const c = id === CAVEFISH ? '#f0dcd8' : '#c08040', d = id === CAVEFISH ? '#c8a8a8' : '#7a4a20'; blob(c, [[8, 32], [20, 20], [40, 20], [50, 32], [40, 44], [20, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === GRILLED_FISH) { g.strokeStyle = '#4a2a10'; g.lineWidth = 2; for (const x of [22, 30, 38]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x - 4, 42); g.stroke(); } } break; }
@@ -1349,7 +1353,7 @@ const armorBarOn = () => Object.values(S.armor).some(isAdvanced);
 function eat(sid, it) {
   if (S.creative) { toast('No hunger in Creative'); return true; }
   if (S.energy >= 20 && !it.eat) { toast("You're already full of energy"); return true; }
-  S.energy = Math.min(20, S.energy + it.food); S.rec.ate++;
+  S.energy = Math.min(20, S.energy + it.food); S.rec.ate++; S.rec.foods = S.rec.foods || {}; S.rec.foods[sid] = 1;
   if (it.eat?.hurt) { S.hp = Math.max(1, S.hp - it.eat.hurt); $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 150); }
   if (it.eat?.buff) S.buffs[it.eat.buff] = Math.max(S.buffs[it.eat.buff], it.eat.t);
   takeItem(sid); sfx('eat'); toast(`Ate ${it.name}${it.food ? ` (+${it.food / 2} energy)` : ''}${it.eat?.buff ? ` · ${it.desc}` : ''}`); drawHotbar(); return true;
@@ -1484,6 +1488,8 @@ function drawStats(g) {
   g.fillStyle = '#e8ecf2'; g.font = '700 28px system-ui'; g.fillText('Character', 28, 48);
   mbtn(g, 852, 16, 152, 42, '← Inventory', () => { S.statsView = false; drawMenu(); });
   mbtn(g, 700, 16, 140, 42, 'Goals', () => { S.goalsView = true; drawMenu(); });
+  mbtn(g, 238, 16, 140, 42, '🗺 Map', () => openMap());
+  mbtn(g, 392, 16, 140, 42, '📖 Journal', () => { S.journal = 'bestiary'; drawMenu(); });
   mbtn(g, 546, 16, 140, 42, `Quests (${S.quests.length})`, () => { S.questLog = true; drawMenu(); });
   // equipment around the avatar
   drawAvatar(g, 178, 78);
@@ -1546,7 +1552,28 @@ const GOALS = [
   ['ultima', 'Mine Ultima at the bottom of the world', () => anyGot([ULTIMA_SHARD])],
 ];
 function nextGoal() { return GOALS.find(gl => !S.goalsDone[gl[0]]); }
-function checkGoals() { if (S.creative) return; for (const [k, t, f] of GOALS) if (!S.goalsDone[k] && f()) { S.goalsDone[k] = 1; toast(`Goal complete: ${t.split(':')[0]}!`); sfx('craft'); break; } }
+const ACHIEVEMENTS = [
+  ['hunter50', '⚔', 'Monster Hunter', 'Defeat 50 hostile creatures', () => Object.entries(S.rec.kills).reduce((a, [k, n]) => a + (MOB_TYPES[k] && !MOB_TYPES[k].passive ? n : 0), 0) >= 50],
+  ['boss1', '☠', 'Lair Raider', 'Defeat a cave boss', () => Object.keys(S.rec.bosses || {}).length > 0],
+  ['bossall', '👑', 'Legend of the Deep', 'Defeat all three cave bosses', () => ['spiderqueen', 'giantslime', 'wraithlord'].every(k => (S.rec.bosses || {})[k])],
+  ['angler', '🎣', 'Angler', 'Catch 25 things while fishing', () => (S.rec.fished || 0) >= 25],
+  ['tamer', '🐺', 'Beast Friend', 'Tame a wolf or fox', () => (S.rec.tamed || 0) > 0],
+  ['rancher', '🐔', 'Rancher', 'Keep 3 hens', () => (S.hens || []).length >= 3],
+  ['rich', '💰', 'Well Off', 'Have 1,000 coins at once', () => S.coins >= 1000],
+  ['explorer', '🧭', 'Explorer', 'Visit all four biomes', () => Object.keys(S.rec.biomes || {}).length >= 4],
+  ['villages5', '🏘', 'Wanderer', 'Discover 5 settlements', () => (S.rec.villages || []).length >= 5],
+  ['bestiary', '📖', 'Naturalist', 'Spot 25 different creatures', () => Object.keys(S.rec.seen || {}).length >= 25],
+  ['gourmet', '🍲', 'Gourmet', 'Eat 12 different foods', () => Object.keys(S.rec.foods || {}).length >= 12],
+  ['year', '📅', 'Four Seasons', 'Live through a whole year (28 days)', () => (S.rec.days || 0) >= 28],
+  ['questor', '📜', 'Helping Hand', 'Complete 25 quests', () => (S.rec.quests || 0) >= 25],
+  ['town', '🏡', 'Town Founder', 'Have 4 settlers at your homestead', () => (S.settlers || []).length >= 4],
+  ['ultima', '💎', 'Ultimate', 'Smelt an Ultima Ingot', () => !!S.rec.got[ULTIMA]],
+  ['alchemist', '⚗', 'Alchemist', 'Build an Alchemy Table', () => !!S.rec.got[ALCHEMY]],
+  ['sleepy', '😴', 'Well Rested', 'Sleep 100 hours in total', () => (S.rec.sleptHours || 0) >= 100],
+  ['miner', '⛏', 'Deep Delver', 'Mine 1,000 blocks', () => (S.rec.mined || 0) >= 1000],
+];
+function checkAchievements() { if (S.creative) return; S.ach = S.ach || {}; for (const [k, ic, name, , f] of ACHIEVEMENTS) if (!S.ach[k] && f()) { S.ach[k] = S.rec.days + 1; toast(`🏆 Achievement unlocked: ${ic} ${name}!`); sfx('craft'); break; } }
+function checkGoals() { checkAchievements(); if (S.creative) return; for (const [k, t, f] of GOALS) if (!S.goalsDone[k] && f()) { S.goalsDone[k] = 1; toast(`Goal complete: ${t.split(':')[0]}!`); sfx('craft'); break; } }
 function drawGoals(g) {
   g.fillStyle = '#e8ecf2'; g.font = '700 28px system-ui'; g.fillText('Goals', 28, 48);
   mbtn(g, 852, 16, 152, 42, '← Character', () => { S.goalsView = false; drawMenu(); });
@@ -1664,6 +1691,8 @@ function drawMenu() {
   const g = mctx; menuRects = []; g.imageSmoothingEnabled = false;
   if (S.sleepView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(10,12,24,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#4a5a8a'; g.lineWidth = 3; g.stroke(); drawSleep(g); menuTex.needsUpdate = true; return; }
   if (S.questView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(18,16,12,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a7040'; g.lineWidth = 3; g.stroke(); drawQuestDialog(g); menuTex.needsUpdate = true; return; }
+  if (S.mapView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawMap(g); menuTex.needsUpdate = true; return; }
+  if (S.journal && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(20,16,12,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawJournal(g); menuTex.needsUpdate = true; return; }
   if (S.questLog && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawQuestLog(g); menuTex.needsUpdate = true; return; }
   if (S.shopView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(16,14,10,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a6a30'; g.lineWidth = 3; g.stroke(); drawShop(g); menuTex.needsUpdate = true; return; }
   if (S.goalsView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawGoals(g); menuTex.needsUpdate = true; return; }
@@ -1810,7 +1839,7 @@ function invCat(id) {
   const it = IT[id];
   if (it?.armor || it?.acc) return 'armor';
   if (it?.weapon || it?.kind === 'bow' || id === ARROW) return 'weapons';
-  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN) return 'tools';
+  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN || id === MAP) return 'tools';
   if ((id >= SEED0 && id < SEED0 + 10) || (id >= PRODUCE0 && id < PRODUCE0 + 10) || id === SAPLING || id === FLOWER_R || id === FLOWER_Y) return 'farming';
   if (it?.food !== undefined) return 'food';
   if (it?.rune || it?.use || id === LIFE_CRYSTAL || id === ESSENCE || id === STR_TONIC || id === DEF_TONIC) return 'magic';
@@ -1874,7 +1903,7 @@ function setMenu(open) {
       const hp = new THREE.Vector3(), hd = new THREE.Vector3(); camera.getWorldPosition(hp); camera.getWorldDirection(hd); hd.y = 0; hd.normalize();
       menuMesh.position.copy(hp).addScaledVector(hd, 0.95); menuMesh.position.y -= 0.12; menuMesh.lookAt(hp.x, menuMesh.position.y, hp.z); menuMesh.visible = true;
     } else { menuCv.classList.remove('hidden'); document.exitPointerLock?.(); }
-  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
+  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
 }
 menuCv.addEventListener('mousemove', e => { const r = menuCv.getBoundingClientRect(); menuHover = [(e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height]; drawMenu(); });
 menuCv.addEventListener('mousedown', e => { e.stopPropagation(); const r = menuCv.getBoundingClientRect(); menuClick((e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height); });
@@ -2155,11 +2184,37 @@ function findSpawn() {
 // =====================================================================
 // save / load
 // =====================================================================
-function saveGame() {
+const deviceLabel = () => /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /OculusBrowser|Quest/.test(navigator.userAgent) ? 'Quest' : /Win/.test(navigator.platform) ? 'Windows PC' : /Mac/.test(navigator.platform) ? 'Mac' : 'computer';
+// ---- sync file: link a save file in a synced folder (iCloud Drive, Google Drive, OneDrive…); every save also writes it
+const idb = (mode, fn) => new Promise((res, rej) => { const r = indexedDB.open('voxcraft', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => res(q?.result); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); });
+let syncHandle = null, syncLast = 0, syncOk = false;
+async function syncWrite(force) {
+  if (!syncHandle || !syncOk || (!force && Date.now() - syncLast < 30e3)) return; syncLast = Date.now();
+  try { const w = await syncHandle.createWritable(); await w.write(localStorage.getItem(SAVE_KEY)); await w.close(); } catch (e) { syncOk = false; }
+}
+async function linkSyncFile() {
   try {
+    syncHandle = await window.showSaveFilePicker({ suggestedName: 'voxcraft-sync.json', types: [{ description: 'Voxcraft save', accept: { 'application/json': ['.json'] } }] });
+    await idb('readwrite', st => st.put(syncHandle, 'sync')); syncOk = true; saveGame(); await syncWrite(true);
+    toast('🔗 Sync file linked: every save is copied there. Put it in iCloud Drive or another synced folder.'); updateSyncUI();
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not link a sync file: ' + e.message); }
+}
+async function checkSyncFile() {
+  if (!syncHandle) return;
+  try {
+    if ((await syncHandle.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await syncHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+    syncOk = true; const txt = await (await syncHandle.getFile()).text(); if (!txt) return;
+    const remote = JSON.parse(txt), local = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if ((remote.savedAt || 0) > (local.savedAt || 0) + 5000 && confirm(`Your sync file has a newer world, saved ${new Date(remote.savedAt).toLocaleString()} on ${remote.device || 'another device'}. Load it?`)) { localStorage.setItem(SAVE_KEY, txt); location.reload(); }
+  } catch (e) {}
+}
+function updateSyncUI() { const b = $('syncBtn'); if (!b) return; b.style.display = window.showSaveFilePicker ? '' : 'none'; b.textContent = syncHandle ? '🔗 Sync file linked' : '🔗 Link sync file'; }
+if (window.showSaveFilePicker) idb('readonly', st => st.get('sync')).then(h => { if (h) { syncHandle = h; } updateSyncUI(); }).catch(() => updateSyncUI());
+function saveGame() {
+  try { setTimeout(syncWrite, 0);
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2173,7 +2228,8 @@ function loadGame(json) {
   if (s.slots) S.slots = s.slots.map(st => st && valid(st.id) ? st : null);
   else if (s.inv) { for (const [id, n] of s.inv) if (valid(id)) addItem(id, n); } // older saves
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
-  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
+  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
+  S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
   S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null);
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
   S.maxHp = s.maxHp || 12; S.hp = Math.min(s.hp ?? S.maxHp, S.maxHp); S.peaceful = !!s.peaceful;
@@ -2224,7 +2280,7 @@ function updateWeather(dt, hp) {
   S.weatherT += dt; biomeTimer -= dt;
   if (biomeTimer <= 0) {
     biomeTimer = 0.5; const b = biomeAt(Math.floor(P.pos.x), Math.floor(P.pos.z));
-    if (b !== S.biome) { if (S.biome >= 0) toast('Entering ' + BIOME_NAMES[b]); S.biome = b; }
+    if (b !== S.biome) { S.rec.biomes = S.rec.biomes || {}; S.rec.biomes[b] = 1; } if (b !== S.biome) { if (S.biome >= 0) toast('Entering ' + BIOME_NAMES[b]); S.biome = b; }
   }
   const cyc = simplex2(S.weatherT * 0.004, 3.3), thr = [-0.25, 9, 0.5, 0.45][Math.max(0, S.biome)];
   const target = cyc > thr ? 1 : 0;
@@ -2331,6 +2387,8 @@ addEventListener('keydown', e => {
   if (!S.playing) return;
   keys.add(e.code);
   if (e.code === 'KeyE') { S.statsView = false; setMenu(!S.menuOpen); }
+  if (e.code === 'KeyM') { if (S.menuOpen && S.mapView) setMenu(false); else openMap(); }
+  if (e.code === 'KeyL') { if (S.menuOpen && S.journal) setMenu(false); else { S.statsView = true; S.journal = 'bestiary'; setMenu(true); } }
   if (e.code === 'KeyJ') { if (S.menuOpen && S.questLog) setMenu(false); else { S.statsView = true; S.questLog = true; setMenu(true); } }
   if (e.code === 'KeyC') { if (S.menuOpen && S.statsView) setMenu(false); else { S.statsView = true; setMenu(true); } }
   if (e.code === 'Escape' && S.menuOpen) setMenu(false);
@@ -2408,7 +2466,8 @@ if (TOUCH) {
 }
 function pause() { S.playing = false; $('start').classList.remove('hidden'); $('hud').classList.add('hidden'); T_IN.reset(); touchUI(); saveGame(); }
 function play() { audio(); S.playing = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); if (!TOUCH) renderer.domElement.requestPointerLock?.(); touchUI(); drawHotbar(); }
-$('playBtn').onclick = () => { askPersist(); play(); };
+$('playBtn').onclick = async () => { askPersist(); if (syncHandle && !syncOk) await checkSyncFile(); play(); };
+$('syncBtn').onclick = () => linkSyncFile();
 $('exportBtn').onclick = async () => {
   saveGame();
   const stamp = new Date().toISOString().slice(0, 10), name = `voxcraft-save-${stamp}.json`, data = localStorage.getItem(SAVE_KEY);
@@ -2446,7 +2505,7 @@ window.addEventListener('online', () => setTimeout(checkUpdate, 1500));
 function askPersist() { if (!navigator.storage?.persist) return; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); }
 askPersist();
 $('importBtn').onclick = () => $('importFile').click();
-$('importFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const txt = await f.text(); JSON.parse(txt); localStorage.setItem(SAVE_KEY, txt); location.reload(); } catch (err) { alert('That file is not a valid save: ' + err.message); } };
+$('importFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const txt = await f.text(), js = JSON.parse(txt), cur = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (cur.savedAt && js.savedAt && js.savedAt < cur.savedAt && !confirm(`This save is OLDER than the world on this device (${new Date(js.savedAt).toLocaleString()} vs ${new Date(cur.savedAt).toLocaleString()}). Replace your current world anyway?`)) return; localStorage.setItem(SAVE_KEY, txt); location.reload(); } catch (err) { alert('That file is not a valid save: ' + err.message); } };
 $('newBtn').onclick = () => { if (confirm('Start a new world? Your current world will be replaced (export it first to keep it).')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
@@ -2908,6 +2967,93 @@ function drawSleep(g) {
   else if (threat) { g.fillStyle = '#e08a8a'; g.font = '600 16px system-ui'; g.fillText(`You can't sleep right now: a ${threat.T.name} is nearby. Beds inside a house are always safe.`, 30, 612); }
   else { g.fillStyle = '#7a8597'; g.font = '14px system-ui'; g.fillText('Sleeping restores energy (full after 8 hours) and health, passes time, and lets crops grow.', 30, 612); }
 }
+// =====================================================================
+// journal: bestiary, places and achievements
+// =====================================================================
+function drawJournal(g) {
+  const tab = S.journal;
+  g.fillStyle = '#ffd27a'; g.font = '700 28px Georgia, serif'; g.fillText('📖 Journal', 28, 50);
+  mbtn(g, 852, 16, 152, 42, '← Character', () => { S.journal = null; drawMenu(); });
+  [['bestiary', 'Bestiary'], ['places', 'Places'], ['achievements', 'Achievements']].forEach(([k, l], i) => mbtn(g, 250 + i * 150, 18, 140, 38, l, () => { S.journal = k; S.journalPage = 0; drawMenu(); }, true, tab === k, 15));
+  if (tab === 'bestiary') {
+    const all = Object.keys(MOB_TYPES).filter(k => k !== 'villager'), seen = S.rec.seen || {}, kills = S.rec.kills || {};
+    g.fillStyle = '#c9b89a'; g.font = '15px Georgia, serif'; g.fillText(`${all.filter(k => seen[k] || kills[k]).length} of ${all.length} creatures recorded`, 30, 86);
+    const per = 24, pages = Math.ceil(all.length / per); S.journalPage = clamp(S.journalPage || 0, 0, pages - 1);
+    all.slice(S.journalPage * per, S.journalPage * per + per).forEach((k, i) => {
+      const T = MOB_TYPES[k], known = seen[k] || kills[k], x = 28 + (i % 3) * 328, y = 100 + Math.floor(i / 3) * 66;
+      g.fillStyle = known ? '#2a2218' : '#1c1814'; g.beginPath(); g.roundRect(x, y, 316, 58, 10); g.fill();
+      g.fillStyle = known ? T.col : '#3a342c'; g.beginPath(); g.arc(x + 30, y + 29, 17, 0, 7); g.fill();
+      g.fillStyle = known ? '#f2e6cc' : '#6a6050'; g.font = '600 16px Georgia, serif'; g.fillText(known ? T.name + (T.boss ? ' ☠' : '') : '???', x + 58, y + 25);
+      g.fillStyle = '#a8987a'; g.font = '13px system-ui'; g.fillText(known ? `${T.boss ? 'Boss · ' : T.passive ? 'Harmless · ' : T.neutral ? 'Neutral · ' : 'Hostile · '}${T.hp} hp · defeated ${kills[k] || 0}` : 'Not yet encountered', x + 58, y + 45);
+    });
+    if (pages > 1) { mbtn(g, 28, 640, 70, 40, '▲', () => { S.journalPage--; drawMenu(); }, S.journalPage > 0); mbtn(g, 108, 640, 70, 40, '▼', () => { S.journalPage++; drawMenu(); }, S.journalPage < pages - 1); }
+  } else if (tab === 'places') {
+    const bi = S.rec.biomes || {}; g.fillStyle = '#ffd27a'; g.font = '600 18px Georgia, serif'; g.fillText('Biomes', 30, 96);
+    BIOME_NAMES.forEach((n, i) => { g.fillStyle = bi[i] ? '#f2e6cc' : '#6a6050'; g.font = '16px Georgia, serif'; g.fillText(`${bi[i] ? '✓' : '·'} ${bi[i] ? n : '???'}`, 40 + (i % 2) * 240, 126 + Math.floor(i / 2) * 26); });
+    g.fillStyle = '#ffd27a'; g.font = '600 18px Georgia, serif'; g.fillText(`Settlements discovered (${(S.rec.villages || []).length})`, 30, 206);
+    (S.rec.villages || []).slice(0, 24).forEach((key, i) => { const [rx, rz] = key.split(',').map(Number), v = getVillage(rx, rz); if (!v) return; const d = Math.round(Math.hypot(v.x - P.pos.x, v.z - P.pos.z)); g.fillStyle = '#f2e6cc'; g.font = '15px Georgia, serif'; g.fillText(`${v.name} (${v.kind}) · ${d} blocks ${compassDir(v.x - P.pos.x, v.z - P.pos.z)} · ${repLabel(repOf(v))}`, 40 + (i % 2) * 480, 236 + Math.floor(i / 2) * 24); });
+    const b = S.rec.bosses || {}, yb = 236 + Math.ceil(Math.min(24, (S.rec.villages || []).length) / 2) * 24 + 24;
+    g.fillStyle = '#ffd27a'; g.font = '600 18px Georgia, serif'; g.fillText('Bosses defeated', 30, yb);
+    ['spiderqueen', 'giantslime', 'wraithlord'].forEach((k, i) => { g.fillStyle = b[k] ? '#f2e6cc' : '#6a6050'; g.font = '16px Georgia, serif'; g.fillText(`${b[k] ? '☠ ' + MOB_TYPES[k].name + ' ×' + b[k] : '· ???'}`, 40 + i * 300, yb + 30); });
+    g.fillStyle = '#c9b89a'; g.font = '14px system-ui'; g.fillText(`Days lived ${S.rec.days || 0} · Blocks mined ${S.rec.mined || 0} · Placed ${S.rec.placed || 0} · Quests ${S.rec.quests || 0} · Fish caught ${S.rec.fished || 0} · Pets tamed ${S.rec.tamed || 0}`, 30, yb + 74);
+  } else {
+    const got = S.ach || {}; g.fillStyle = '#c9b89a'; g.font = '15px Georgia, serif'; g.fillText(`${ACHIEVEMENTS.filter(a => got[a[0]]).length} of ${ACHIEVEMENTS.length} unlocked`, 30, 86);
+    ACHIEVEMENTS.forEach(([k, ic, name, desc], i) => {
+      const ok = got[k], x = 28 + (i % 2) * 494, y = 100 + Math.floor(i / 2) * 62;
+      g.fillStyle = ok ? 'rgba(200,160,60,.22)' : '#1c1814'; g.beginPath(); g.roundRect(x, y, 474, 54, 10); g.fill();
+      g.globalAlpha = ok ? 1 : 0.35; g.fillStyle = '#ffe2a0'; g.font = '28px system-ui'; g.fillText(ic, x + 12, y + 38); g.globalAlpha = 1;
+      g.fillStyle = ok ? '#ffe2a0' : '#8a806c'; g.font = '600 16px Georgia, serif'; g.fillText(name, x + 58, y + 24);
+      g.fillStyle = ok ? '#d8c8a8' : '#6a6050'; g.font = '13px system-ui'; g.fillText(desc + (ok ? `  ·  day ${ok}` : ''), x + 58, y + 43);
+    });
+  }
+}
+// =====================================================================
+// world map: explored chunks, settlements, home and quest targets
+// =====================================================================
+const mapTiles = new Map();
+function chunkTile(cx, cz) {
+  const k = cx + ',' + cz; if (mapTiles.has(k)) return mapTiles.get(k);
+  const cv = document.createElement('canvas'); cv.width = cv.height = CS; const g = cv.getContext('2d'), im = g.createImageData(CS, CS);
+  const COLS = { [LUSH]: [58, 122, 52], [PRAIRIE]: [112, 168, 72], [DRY]: [216, 190, 130], [COAST]: [222, 206, 150] };
+  for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) {
+    const wx = cx * CS + x, wz = cz * CS + z, [h, b] = terrainAt(wx, wz), i = (z * CS + x) * 4; let c;
+    if (h < SEA) { const dp = Math.min(1, (SEA - h) / 10); c = [70 - 40 * dp, 130 - 50 * dp, 200 - 40 * dp]; }
+    else if (h > 50) c = [236, 240, 246]; else { c = (COLS[b] || COLS[PRAIRIE]).slice(); const k = 0.82 + (h - SEA) * 0.012; c = c.map(v => v * k); }
+    im.data[i] = c[0]; im.data[i + 1] = c[1]; im.data[i + 2] = c[2]; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); mapTiles.set(k, cv); return cv;
+}
+function exploreTick() {
+  S.explored = S.explored || new Set(); const cx = Math.floor(P.pos.x / CS), cz = Math.floor(P.pos.z / CS), k = cx + ',' + cz;
+  if (exploreTick.last === k) return; exploreTick.last = k;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dz * dz <= 10) S.explored.add((cx + dx) + ',' + (cz + dz));
+}
+function openMap() { if (!S.creative && countOf(MAP) <= 0) { toast('Craft a Map at a Crafting Bench (3 Plant Fiber + 1 Coal) to see where you have been'); sfx('deny'); return; } S.statsView = true; S.mapView = true; S.mapZoom = S.mapZoom || 2; setMenu(true); }
+function drawMap(g) {
+  g.fillStyle = '#e8ecf2'; g.font = '700 26px system-ui'; g.fillText('🗺 Map', 28, 46);
+  mbtn(g, 852, 16, 152, 42, 'Close', () => setMenu(false));
+  mbtn(g, 700, 16, 60, 42, '−', () => { S.mapZoom = Math.max(0.5, S.mapZoom / 2); drawMenu(); }, S.mapZoom > 0.5); mbtn(g, 770, 16, 60, 42, '+', () => { S.mapZoom = Math.min(4, S.mapZoom * 2); drawMenu(); }, S.mapZoom < 4);
+  g.fillStyle = '#9fb0c8'; g.font = '14px system-ui'; g.fillText(`${S.explored?.size || 0} areas explored · zoom ${S.mapZoom}×`, 140, 44);
+  const X0 = 24, Y0 = 70, W = 976, H = 630, z = S.mapZoom, cxp = X0 + W / 2, cyp = Y0 + H / 2;
+  g.save(); g.beginPath(); g.roundRect(X0, Y0, W, H, 14); g.clip(); g.fillStyle = '#0a0d14'; g.fillRect(X0, Y0, W, H); g.imageSmoothingEnabled = false;
+  const toScreen = (wx, wz) => [cxp + (wx - P.pos.x) * z, cyp + (wz - P.pos.z) * z];
+  const r = Math.ceil(Math.max(W, H) / 2 / z / CS) + 1, pcx = Math.floor(P.pos.x / CS), pcz = Math.floor(P.pos.z / CS); let budget = 60;
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    const cx = pcx + dx, cz = pcz + dz, k = cx + ',' + cz; if (!S.explored?.has(k) && !S.creative) continue;
+    if (!mapTiles.has(k)) { if (budget-- <= 0) continue; }
+    const [sx, sy] = toScreen(cx * CS, cz * CS); g.drawImage(chunkTile(cx, cz), sx, sy, CS * z + 0.5, CS * z + 0.5);
+  }
+  if (budget <= 0) setTimeout(() => { if (S.mapView && S.menuOpen) drawMenu(); }, 50);
+  const pin = (wx, wz, icon, label, col) => { const [x, y] = toScreen(wx, wz); if (x < X0 - 20 || x > X0 + W + 20 || y < Y0 - 20 || y > Y0 + H + 20) return; g.font = '20px system-ui'; g.textAlign = 'center'; g.fillText(icon, x, y + 7); if (label) { g.font = '600 12px system-ui'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(label, x, y + 24); g.fillStyle = col || '#fff'; g.fillText(label, x, y + 24); } g.textAlign = 'left'; };
+  for (const key of S.rec.villages || []) { const [rx, rz] = key.split(',').map(Number), v = getVillage(rx, rz); if (v) pin(v.x, v.z, v.kind === 'town' ? '🏰' : v.kind === 'hamlet' ? '🛖' : '🏘', v.name); }
+  if (S.spawn) pin(S.spawn.x, S.spawn.z, '🏠', 'Home', '#ffe9a8');
+  for (const q of S.quests) { const t = q.type === 'courier' && !q.delivered ? q.target : { x: q.gx, z: q.gz }; pin(t.x, t.z, '⭐', q.type === 'courier' && !q.delivered ? 'Deliver letter' : q.giver, '#ffd84a'); }
+  for (const m of mobs) if (m.pet) pin(m.pos.x, m.pos.z, '🐾', m.pet.name, '#ffb0c0');
+  // you
+  g.save(); g.translate(cxp, cyp); g.rotate(-P.yaw + Math.PI); g.fillStyle = '#ff5040'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.restore(); g.strokeStyle = '#3a4458'; g.lineWidth = 2; g.beginPath(); g.roundRect(X0, Y0, W, H, 14); g.stroke();
+  g.fillStyle = '#e8ecf2'; g.font = '600 14px system-ui'; g.fillText('N ↑', X0 + W - 46, Y0 + 24);
+}
 function drawQuestDialog(g) {
   const { m, q, mode } = S.questView;
   g.fillStyle = '#ffd27a'; g.font = '700 28px system-ui'; g.fillText(mode === 'offer' ? '❗ A request' : mode === 'turnin' ? '❓ Quest complete' : '📜 Quest in progress', 28, 48);
@@ -3239,6 +3385,7 @@ function updateMobs(dt, active) {
     else if (m.hen && dist > 64) { removeMob(m); continue; }
     else if (dist > (T.villager ? 90 : 64) || (!T.passive && !T.ghost && T.night && day && !(m.home.y < heightAt(Math.floor(m.home.x), Math.floor(m.home.z)) - 4) && dist > 12 && Math.random() < dt * 0.3) || (T.deep && P.pos.y > 26 && dist > 12)) { removeMob(m); continue; }
     m.provoked = Math.max(0, m.provoked - dt); m.stateT -= dt;
+    if (dist < 14 && !(S.rec.seen || (S.rec.seen = {}))[m.type]) S.rec.seen[m.type] = 1;
     const aware = active && !S.creative && Math.abs(dy) < 6, prev = m.state, sn = P.sneak ? 0.5 : 1;
     // ---- decide what to do ----
     if (m.pet) { m.state = 'pet'; m.provoked = 0; }
@@ -3622,6 +3769,7 @@ function frame() {
   }
   rayLine.visible = xr;
   if (wantUse && !S.menuOpen && selId() === FISH_ROD) { fishUse(o, d); wantUse = false; }
+  if (wantUse && !S.menuOpen && selId() === MAP) { openMap(); wantUse = false; }
   if (wantUse && !S.menuOpen && equipSelected()) wantUse = false;
   const cb = combatFrame(dt, xr, o.clone(), d.clone(), wantBreak && !S.menuOpen, triggerHeld);
   if (cb.blockUse) wantUse = false;
@@ -3641,7 +3789,7 @@ function frame() {
   } else highlight.visible = false;
 
   updateSky(dt);
-  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt);
+  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick();
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -3673,7 +3821,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
