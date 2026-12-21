@@ -163,7 +163,7 @@ const SMELTER = 87, FORGE = 88, COPPER_ORE = 89, GOLD_ORE = 90, SILVER_ORE = 91,
 const RAW_COPPER = 133, RAW_GOLD = 134, COPPER = 135, GOLD = 136, SWORD0 = 137, ARMOR0 = 150;
 const DAGGER = 137, SHORT_SWORD = 138, LONG_SWORD = 139, ADV_SWORD = 140, EPIC_SWORD = 141;
 const BOW = 197, ARROW = 198, FIBER = 199, LIFE_CRYSTAL = 200, ESSENCE = 216;
-const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39;
+const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276;
 const WHOLE_CHICKEN = 242, TURKEY_BREAST = 243, WHOLE_TURKEY = 244, ROAST_TURKEY = 245;
 const PATH = 99;
 const STORAGE = 98, FEATHER = 229, RAW_POULTRY = 230, RAW_PORK = 231, COOKED_POULTRY = 232, COOKED_PORK = 233, BREAD = 234, ROAST_CORN = 235, COOKED_BEANS = 236, TOFU = 237, SALSA = 238, HOT_SAUCE = 239, STUFFED_PEPPER = 240, CHILI = 241;
@@ -312,6 +312,8 @@ item(RING_VIGOR, 'Ring of Vigor', { acc: { hp: 2 }, gem: '#ff4a6a', desc: 'Acces
 item(RING_FURY, 'Ring of Fury', { acc: { dmg: 1 }, gem: '#ff8a2a', desc: 'Accessory: +1 attack damage' });
 item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 'Accessory: +3 defence' });
 item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
+item(FISH_ROD, 'Fishing Rod', { desc: 'Use it facing water to cast; use again when a fish bites' }); item(BAIT, 'Bait Worm', { desc: 'Carry bait and fish bite twice as fast (one per cast)' });
+item(TROUT, 'Raw Trout', { food: 2 }); item(COD, 'Raw Cod', { food: 2 }); item(COOKED_TROUT, 'Grilled Trout', { food: 9, cooked: true }); item(COOKED_COD, 'Baked Cod', { food: 11, cooked: true }); item(OLD_BOOT, 'Old Boot', { desc: 'Somebody lost this. Worthless.' });
 item(LANTERN, 'Lantern', { desc: 'Keep it on your hotbar: lights up everything around you' });
 item(CHARM_SWIFT, 'Charm of Swiftness', { acc: { spd: 0.15 }, gem: '#8affa0', desc: 'Accessory: move 15% faster' });
 item(HASTE_POT, 'Potion of Haste', { use: 'haste', desc: 'Drink: move 40% faster for 90 seconds' }); item(BOW, 'Bow', { kind: 'bow' }); item(ARROW, 'Arrow'); item(FIBER, 'Plant Fiber');
@@ -385,7 +387,7 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
-RECIPES.push({ out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
+RECIPES.push({ out: [FISH_ROD, 1], inp: [[STICK, 3], [FIBER, 3]], st: TABLE }, { out: [BAIT, 4], inp: [[RAT_MEAT, 1]] }, { out: [COOKED_TROUT, 1], inp: [[TROUT, 1]], st: FURNACE }, { out: [COOKED_COD, 1], inp: [[COD, 1]], st: FURNACE }, { out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
 RECIPES.push(
   { out: [CLAW_CHARM, 1], inp: [[BEAR_CLAW, 2], [FUR, 1], [FIBER, 2]], st: TABLE }, { out: [LANTERN, 1], inp: [[IRON, 1], [TORCH, 1], [GLASS, 1]], st: TABLE },
   { out: [ALCHEMY, 1], inp: [[PLANKS, 4], [GLASS, 3], [SILVER, 1]], st: TABLE },
@@ -406,7 +408,7 @@ RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { ou
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -1204,6 +1206,10 @@ function drawItemIcon(g, id) {
     case FUR: blob('#5a3a24', [[10, 14], [26, 8], [38, 12], [54, 8], [58, 30], [52, 52], [36, 58], [24, 54], [8, 56], [12, 34]]); g.strokeStyle = '#8a6040'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(16 + i * 6, 18); g.lineTo(14 + i * 6, 48); g.stroke(); } break;
     case BEAR_CLAW: for (const dx of [-14, 0, 14]) blob('#f2eedc', [[32 + dx - 5, 54], [32 + dx + 5, 54], [32 + dx + 7, 30], [32 + dx + 2, 10], [32 + dx - 2, 28]]); break;
     case RAT_MEAT: case ROAST_RAT: blob(id === RAT_MEAT ? '#d88a8a' : '#8a5a34', [[10, 36], [20, 22], [42, 20], [54, 32], [46, 46], [20, 48]]); g.strokeStyle = id === RAT_MEAT ? '#e8b0b0' : '#5a3a1e'; g.lineWidth = 3; g.beginPath(); g.moveTo(52, 34); g.quadraticCurveTo(60, 48, 50, 58); g.stroke(); break;
+    case FISH_ROD: { line('#8a5a2a', 4, [[12, 56], [50, 8]]); g.strokeStyle = '#e8e8f0'; g.lineWidth = 1; g.beginPath(); g.moveTo(50, 8); g.quadraticCurveTo(58, 30, 54, 50); g.stroke(); g.fillStyle = '#e04040'; g.beginPath(); g.arc(54, 52, 4, 0, 7); g.fill(); g.fillStyle = '#c0c0c8'; g.beginPath(); g.arc(20, 46, 5, 0, 7); g.fill(); break; }
+    case BAIT: { g.strokeStyle = '#d87a8a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 40); g.bezierCurveTo(24, 18, 38, 56, 50, 26); g.stroke(); g.lineCap = 'butt'; break; }
+    case TROUT: case COOKED_TROUT: case COD: case COOKED_COD: { const raw = id === TROUT || id === COD, c = id === TROUT ? '#8aa86a' : id === COD ? '#a8a090' : '#c08040', d = raw ? (id === TROUT ? '#5a7a4a' : '#7a7468') : '#7a4a20'; blob(c, [[6, 32], [18, 20], [40, 19], [50, 32], [40, 45], [18, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === TROUT) { g.fillStyle = '#e88a8a'; g.fillRect(14, 30, 30, 4); } g.fillStyle = '#111'; g.beginPath(); g.arc(14, 29, 2, 0, 7); g.fill(); break; }
+    case OLD_BOOT: blob('#5a4030', [[16, 12], [34, 12], [34, 38], [54, 44], [54, 56], [14, 56]]); break;
     case CAVEFISH: case GRILLED_FISH: { const c = id === CAVEFISH ? '#f0dcd8' : '#c08040', d = id === CAVEFISH ? '#c8a8a8' : '#7a4a20'; blob(c, [[8, 32], [20, 20], [40, 20], [50, 32], [40, 44], [20, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === GRILLED_FISH) { g.strokeStyle = '#4a2a10'; g.lineWidth = 2; for (const x of [22, 30, 38]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x - 4, 42); g.stroke(); } } break; }
     case GLIMMER_SCALE: blob('#b8e8d8', [[32, 8], [52, 28], [32, 56], [12, 28]]); blob('#e8fff8', [[32, 16], [42, 28], [32, 44], [24, 28]]); break;
     case ACORN: blob('#b07a3a', [[20, 30], [44, 30], [42, 48], [32, 58], [22, 48]]); blob('#6a4a24', [[14, 30], [50, 30], [44, 18], [32, 14], [20, 18]]); blob('#5a3a1a', [[30, 14], [34, 14], [34, 6], [30, 6]]); break;
@@ -1568,7 +1574,7 @@ function catOf(id) {
   if (it && (it.rune || it.use || it.acc || id === LIFE_CRYSTAL)) return 7;
   return 4;
 }
-const BASE_VAL = { [LOG]: 1, [PALM_LOG]: 1, [COBBLE]: 0.2, [BASALT]: 0.2, [STONE]: 0.3, [SAND]: 0.1, [CLAY]: 0.5, [DIRT]: 0, [GRASS]: 0, [LUSH_GRASS]: 0, [SNOW]: 0.1, [LEAVES]: 0.1, [COAL]: 2, [RAW_IRON]: 3, [RAW_COPPER]: 4, [RAW_SILVER]: 7, [RAW_GOLD]: 10, [DIAMOND]: 30, [ULTIMA_SHARD]: 60, [FIBER]: 0.5, [FEATHER]: 1, [RAW_POULTRY]: 3, [TURKEY_BREAST]: 4, [RAW_PORK]: 3, [ESSENCE]: 15, [VENISON]: 4, [RABBIT]: 3, [HIDE]: 4, [FUR]: 8, [BEAR_CLAW]: 14, [ACORN]: 0.3, [RAT_MEAT]: 1, [CAVEFISH]: 3, [GLIMMER_SCALE]: 6, [SAPLING]: 0.5, [FLOWER_R]: 0.5, [FLOWER_Y]: 0.5, [CACTUS]: 0.5, [STICK]: 0.2, [BEDROCK_ROCK]: 0.5, [SANDSTONE]: 0.3, [TALLGRASS]: 0, [TORCH]: 0.6 };
+const BASE_VAL = { [LOG]: 1, [PALM_LOG]: 1, [COBBLE]: 0.2, [BASALT]: 0.2, [STONE]: 0.3, [SAND]: 0.1, [CLAY]: 0.5, [DIRT]: 0, [GRASS]: 0, [LUSH_GRASS]: 0, [SNOW]: 0.1, [LEAVES]: 0.1, [COAL]: 2, [RAW_IRON]: 3, [RAW_COPPER]: 4, [RAW_SILVER]: 7, [RAW_GOLD]: 10, [DIAMOND]: 30, [ULTIMA_SHARD]: 60, [FIBER]: 0.5, [FEATHER]: 1, [RAW_POULTRY]: 3, [TURKEY_BREAST]: 4, [RAW_PORK]: 3, [ESSENCE]: 15, [VENISON]: 4, [RABBIT]: 3, [HIDE]: 4, [FUR]: 8, [BEAR_CLAW]: 14, [ACORN]: 0.3, [RAT_MEAT]: 1, [CAVEFISH]: 3, [GLIMMER_SCALE]: 6, [TROUT]: 3, [COD]: 3.5, [BAIT]: 0.3, [OLD_BOOT]: 0, [SAPLING]: 0.5, [FLOWER_R]: 0.5, [FLOWER_Y]: 0.5, [CACTUS]: 0.5, [STICK]: 0.2, [BEDROCK_ROCK]: 0.5, [SANDSTONE]: 0.3, [TALLGRASS]: 0, [TORCH]: 0.6 };
 const valCache = new Map();
 function valueOf(id, depth = 0) {
   if (valCache.has(id)) return valCache.get(id);
@@ -1797,7 +1803,7 @@ function invCat(id) {
   const it = IT[id];
   if (it?.armor || it?.acc) return 'armor';
   if (it?.weapon || it?.kind === 'bow' || id === ARROW) return 'weapons';
-  if (it?.tool || id === CAN || id === BLUEPRINT) return 'tools';
+  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN) return 'tools';
   if ((id >= SEED0 && id < SEED0 + 10) || (id >= PRODUCE0 && id < PRODUCE0 + 10) || id === SAPLING || id === FLOWER_R || id === FLOWER_Y) return 'farming';
   if (it?.food !== undefined) return 'food';
   if (it?.rune || it?.use || id === LIFE_CRYSTAL || id === ESSENCE || id === STR_TONIC || id === DEF_TONIC) return 'magic';
@@ -1875,6 +1881,11 @@ function audio() { if (!actx) try { actx = new (window.AudioContext || window.we
 function sfx(type) {
   const a = actx; if (!a || a.state !== 'running') return;
   const t = a.currentTime, g = a.createGain(); g.connect(a.destination);
+  if (type === 'thunder') {
+    const len = 2.6, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; const e = i / d.length; d[i] = last * (e < 0.04 ? e / 0.04 : Math.pow(1 - e, 1.6)) * (1 + 0.6 * Math.sin(i / 900)); }
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; s.connect(f); f.connect(g); g.gain.value = 1.6; s.start(t); return;
+  }
   if (type === 'break' || type === 'hit') {
     const len = type === 'hit' ? 0.05 : 0.14, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -2021,7 +2032,7 @@ function tickFarm(dt) {
     const [x, y, z] = k.split(',').map(Number), id = getBlock(x, y, z);
     if (!ticks(id)) { ticking.delete(k); continue; }
     if (isCrop(id)) {
-      const below = getBlock(x, y - 1, z), chance = below === WET_FARMLAND ? 1 / 30 : below === FARMLAND ? 1 / 110 : 0;
+      const below = getBlock(x, y - 1, z), chance = (below === WET_FARMLAND ? 1 / 30 : below === FARMLAND ? 1 / 110 : 0) * SEASONS[seasonOf()][2];
       if (Math.random() < chance) setBlock(x, y, z, cropId(cropOf(id), stageOf(id) + 1));
     } else if (id === SAPLING) {
       const below = getBlock(x, y - 1, z); if ((below === GRASS || below === DIRT || below === LUSH_GRASS) && Math.random() < 1 / 150) growTree(x, y, z);
@@ -2189,6 +2200,19 @@ rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaabbd0, transparent: true, opacity: 0, fog: false, depthWrite: false }));
 rainMesh.frustumCulled = false; scene.add(rainMesh);
 let biomeTimer = 0;
+// thunderstorms: lightning flashes, bolts that strike the ground nearby, thunder that follows
+let boltT = 6, flash = 0; const boltMesh = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 14), 3)), new THREE.LineBasicMaterial({ color: 0xf4f6ff, fog: false, transparent: true }));
+boltMesh.frustumCulled = false; boltMesh.visible = false; scene.add(boltMesh);
+function lightningTick(dt, hp) {
+  flash = Math.max(0, flash - dt * 3); boltMesh.material.opacity = Math.min(1, flash * 2); boltMesh.visible = flash > 0.05;
+  if (!S.storm || heightAt(Math.floor(hp.x), Math.floor(hp.z)) > hp.y + 4) return;
+  boltT -= dt; if (boltT > 0) return; boltT = 5 + Math.random() * 12;
+  const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 40, x = hp.x + Math.cos(a) * r, z = hp.z + Math.sin(a) * r, gy = heightAt(Math.floor(x), Math.floor(z)) + 1;
+  const arr = boltMesh.geometry.attributes.position.array; for (let i = 0; i < 14; i++) { const t = i / 13; arr[i * 3] = x + (i && i < 13 ? (Math.random() - 0.5) * 3 : 0); arr[i * 3 + 1] = gy + 60 * (1 - t); arr[i * 3 + 2] = z + (i && i < 13 ? (Math.random() - 0.5) * 3 : 0); }
+  boltMesh.geometry.attributes.position.needsUpdate = true; flash = 1;
+  for (const m of [...mobs]) if (!m.T.villager && Math.hypot(m.pos.x - x, m.pos.z - z) < 3) hitMob(m, 12, { x: 0, z: 0 });
+  setTimeout(() => sfx('thunder'), Math.min(3000, r * 30));
+}
 function updateWeather(dt, hp) {
   S.weatherT += dt; biomeTimer -= dt;
   if (biomeTimer <= 0) {
@@ -2198,14 +2222,21 @@ function updateWeather(dt, hp) {
   const cyc = simplex2(S.weatherT * 0.004, 3.3), thr = [-0.25, 9, 0.5, 0.45][Math.max(0, S.biome)];
   const target = cyc > thr ? 1 : 0;
   S.rain += (target - S.rain) * Math.min(1, dt * 0.15);
-  rainMesh.visible = S.rain > 0.02; rainMesh.material.opacity = S.rain * 0.55;
+  const winter = seasonOf() === 3; rainMesh.material.color.set(winter ? 0xffffff : 0xaabbd0);
+  rainMesh.visible = S.rain > 0.02; rainMesh.material.opacity = S.rain * (winter ? 0.85 : 0.55);
+  S.storm = !winter && S.rain > 0.75 && S.biome !== DRY && simplex2(S.weatherT * 0.006, 7.7) > 0.05;
+  lightningTick(dt, hp);
   if (rainMesh.visible) {
     rainMesh.position.set(Math.floor(hp.x), Math.floor(hp.y) - 8, Math.floor(hp.z));
     const a = rainGeo.attributes.position.array;
-    for (let i = 0; i < RAIN_N; i++) { let y = a[i * 6 + 1] - dt * 18; if (y < 0) y += 22; a[i * 6 + 1] = y; a[i * 6 + 4] = y - 0.45; }
+    const fall = seasonOf() === 3 ? 3.2 : 18, len = seasonOf() === 3 ? 0.08 : 0.45, drift = seasonOf() === 3 ? Math.sin(S.weatherT * 0.7) * dt * 0.6 : 0;
+    for (let i = 0; i < RAIN_N; i++) { let y = a[i * 6 + 1] - dt * fall; if (y < 0) y += 22; a[i * 6 + 1] = y; a[i * 6 + 4] = y - len; a[i * 6] += drift; a[i * 6 + 3] = a[i * 6]; }
     rainGeo.attributes.position.needsUpdate = true;
   }
 }
+// seasons: 7 days each, a 28-day year
+const SEASONS = [['Spring', '🌱', 1], ['Summer', '☀️', 1.3], ['Autumn', '🍂', 0.85], ['Winter', '❄️', 0.3]];
+const seasonOf = () => Math.floor((S.rec.days || 0) / 7) % 4;
 const DAY = [0.47, 0.68, 0.92], NIGHT = [0.04, 0.06, 0.15], DUSK = [0.95, 0.58, 0.38];
 let skyRGB = DAY.slice(), sunLevel = 1;
 function updateSky(dt) {
@@ -2214,7 +2245,7 @@ function updateSky(dt) {
   const day = smooth(-0.18, 0.22, elev), dusk = Math.exp(-Math.pow(elev / 0.16, 2)) * 0.7;
   sunLevel = 0.1 + 0.9 * day;
   const isNight = elev < -0.05;
-  if (S.wasNight === true && !isNight) S.rec.days++;
+  if (S.wasNight === true && !isNight) { const s0 = seasonOf(); S.rec.days++; if (seasonOf() !== s0 && S.playing) setTimeout(() => toast(`${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} has arrived${seasonOf() === 3 ? ': crops grow slowly and nights are cold. Wear fur!' : seasonOf() === 1 ? ': crops grow fast' : ''}`), 3000); }
   if (S.wasNight !== undefined && isNight !== S.wasNight && S.playing) { toast(isNight ? 'Night falls… creatures roam. Light torches to stay safe.' : 'Dawn breaks. The night creatures retreat.'); sfx(isNight ? 'mobdie' : 'craft'); }
   if (isNight && (!S.spectreQ || S.wasNight === false)) { const q = []; const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) q.push(0.52 + Math.random() * 0.44); S.spectreQ = q.sort((a, b) => a - b); }
   if (!isNight) S.spectreQ = null;
@@ -2222,8 +2253,10 @@ function updateSky(dt) {
   for (let i = 0; i < 3; i++) skyRGB[i] = NIGHT[i] + (DAY[i] - NIGHT[i]) * day; for (let i = 0; i < 3; i++) skyRGB[i] += (DUSK[i] - skyRGB[i]) * dusk;
   const hp = new THREE.Vector3(); camera.getWorldPosition(hp);
   updateWeather(dt, hp);
-  sunLevel *= 1 - 0.32 * S.rain;
+  sunLevel *= 1 - 0.32 * S.rain; sunLevel = Math.min(1.4, sunLevel + flash * 0.9);
   for (let i = 0; i < 3; i++) skyRGB[i] += ([0.4, 0.43, 0.48][i] * (0.3 + 0.7 * day) - skyRGB[i]) * S.rain * 0.7;
+  if (seasonOf() === 3) for (let i = 0; i < 3; i++) skyRGB[i] += ([0.72, 0.78, 0.86][i] - skyRGB[i]) * 0.18 * day;
+  if (flash > 0) for (let i = 0; i < 3; i++) skyRGB[i] += (0.95 - skyRGB[i]) * flash * 0.8;
   if (S.biome === DRY) for (let i = 0; i < 3; i++) skyRGB[i] += ([0.93, 0.8, 0.62][i] - skyRGB[i]) * 0.22 * day;
   const under = getBlock(Math.floor(hp.x), Math.floor(hp.y), Math.floor(hp.z)) === WATER;
   const fogRGB = under ? [0.1, 0.24, 0.45] : skyRGB;
@@ -2606,7 +2639,7 @@ const MOB_TYPES = {
   bear: { name: 'Bear', hp: 24, dmg: 3, speed: 3.1, w: 1.1, h: 1.5, neutral: true, wild: true, loot: [[FUR, 1, 1, 2], [BEAR_CLAW, 0.65, 1, 2], [VENISON, 0.5, 1, 2]], col: '#4a3020' },
   wolf: { name: 'Wolf', hp: 10, dmg: 2, speed: 3.9, w: 0.7, h: 1.05, neutral: true, wild: true, loot: [[FUR, 0.55, 1, 1], [HIDE, 0.4, 1, 1]], col: '#7a7e86' },
   rat: { name: 'Cave Rat', hp: 2, dmg: 0, speed: 3.6, w: 0.35, h: 0.32, passive: true, cave: true, loot: [[RAT_MEAT, 0.9, 1, 1], [HIDE, 0.12, 1, 1]], col: '#6a6a70' },
-  blindworm: { name: 'Blindworm', hp: 3, dmg: 0, speed: 0.8, w: 0.3, h: 0.2, passive: true, cave: true, loot: [[GLIMMER_SCALE, 0.75, 1, 2], [CLAY, 0.4, 1, 1]], col: '#a8784a' },
+  blindworm: { name: 'Blindworm', hp: 3, dmg: 0, speed: 0.8, w: 0.3, h: 0.2, passive: true, cave: true, loot: [[GLIMMER_SCALE, 0.75, 1, 2], [BAIT, 0.6, 1, 3], [CLAY, 0.3, 1, 1]], col: '#a8784a' },
   cavefish: { name: 'Cavefish', hp: 2, dmg: 0, speed: 2.2, w: 0.45, h: 0.4, passive: true, cave: true, swim: true, loot: [[CAVEFISH, 1, 1, 1]], col: '#f2e2de' },
   gopher: { name: 'Gopher', hp: 4, dmg: 1, speed: 3.2, w: 0.5, h: 0.55, loot: [[RAW_IRON, 0.35, 1, 2], [CLAY, 0.4, 1, 2], [SEED0 + 3, 0.2, 1, 2]], col: '#8a6038' },
   bat: { name: 'Cave Bat', hp: 2, dmg: 0.5, speed: 3.6, w: 0.5, h: 0.9, fly: true, loot: [[FIBER, 0.4, 1, 1], [COAL, 0.35, 1, 1]], col: '#3a2a3a' },
@@ -3209,7 +3242,14 @@ function spend(n) { // conservative: a full bar is roughly 500 blocks mined or 2
   if (S.energy > 6) lowWarned = false;
 }
 const tired = () => S.creative ? 1 : S.energy <= 0 ? 0.6 : S.energy < 4 ? 0.8 : 1;
+let coldT = 0;
+function furPieces() { return Object.values(S.armor).filter(id => id && METALS[IT[id].metal]?.warm).length; }
 function regen(dt) {
+  coldT -= dt;
+  if (coldT <= 0) { coldT = 2; const night = Math.sin(S.time * Math.PI * 2) < -0.05, wasCold = S.cold;
+    S.cold = !S.creative && seasonOf() === 3 && night && S.biome !== DRY && !lightNear(P.pos.x, P.pos.y, P.pos.z, 5) && !bedSheltered({ x: Math.floor(P.pos.x), y: Math.floor(P.pos.y) - 1, z: Math.floor(P.pos.z) }) && furPieces() < 4;
+    if (S.cold && !wasCold) toast(`❄ You're cold! Energy drains faster. Go indoors, stand by a fire or wear fur (${furPieces()}/4 pieces)`); }
+  if (S.cold) S.energy = Math.max(0, S.energy - dt * 0.035 * (1 - furPieces() * 0.25));
   S.hp = Math.min(S.hp, maxHP());
   // energy: resting slowly restores it (actions spend it, see spend())
   if (!S.creative && performance.now() / 1000 - S.lastAct > 4 && S.energy < 20) { S.energy = Math.min(20, S.energy + dt * 0.08); }
@@ -3301,6 +3341,45 @@ function combatFrame(dt, xr, o, d, wantBreak, triggerHeld) {
 // =====================================================================
 const highlight = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, fog: false }));
 highlight.visible = false; scene.add(highlight);
+// =====================================================================
+// fishing: cast at water, wait for a bite, use again to reel it in
+// =====================================================================
+const fishing = { state: null, pos: new THREE.Vector3(), t: 0, under: false, coast: false };
+const bobber = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xe84040 })); bobber.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }))); bobber.children[0].position.y = 0.07; bobber.visible = false; scene.add(bobber);
+const fishLine = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: 0xdddde8 })); fishLine.frustumCulled = false; fishLine.visible = false; scene.add(fishLine);
+function fishUse(o, d) {
+  if (fishing.state === 'bite') { landFish(); return; }
+  if (fishing.state) { endFishing('You reel in your line'); return; }
+  let hit = null; for (let t = 1; t < 16 && !hit; t += 0.25) { const x = Math.floor(o.x + d.x * t), y = Math.floor(o.y + d.y * t), z = Math.floor(o.z + d.z * t), id = getBlock(x, y, z); if (id === WATER) hit = [x, y, z]; else if (B[id]?.solid) break; }
+  if (!hit) { toast('Aim the rod at water to cast'); sfx('deny'); return; }
+  let [x, y, z] = hit; while (getBlock(x, y + 1, z) === WATER && y < CH - 2) y++;
+  fishing.pos.set(x + 0.5, y + 0.92, z + 0.5); fishing.under = heightAt(x, z) > y + 4; fishing.coast = biomeAt(x, z) === COAST || y < SEA + 1;
+  const bait = countOf(BAIT) > 0 && !S.creative; if (bait) takeItem(BAIT, 1);
+  fishing.state = 'wait'; fishing.t = (4 + Math.random() * 10) * (bait ? 0.5 : 1); fishing.bait = bait;
+  bobber.position.copy(fishing.pos); bobber.visible = fishLine.visible = true; sfx('splash'); spend(0.3);
+  toast(bait ? '🎣 Cast with bait. Wait for a bite…' : '🎣 Cast! Wait for a bite…');
+}
+function endFishing(msg) { fishing.state = null; bobber.visible = fishLine.visible = false; if (msg) toast(msg); }
+function landFish() {
+  const r = Math.random(); let id, n = 1;
+  if (fishing.under) id = r < 0.72 ? CAVEFISH : r < 0.84 ? GLIMMER_SCALE : r < 0.92 ? BAIT : r < 0.97 ? OLD_BOOT : COIN;
+  else if (fishing.coast) id = r < 0.6 ? COD : r < 0.78 ? TROUT : r < 0.88 ? OLD_BOOT : r < 0.97 ? COIN : DIAMOND;
+  else id = r < 0.68 ? TROUT : r < 0.8 ? COD : r < 0.9 ? OLD_BOOT : r < 0.98 ? COIN : DIAMOND;
+  if (id === COIN) { n = 5 + Math.floor(Math.random() * 20); S.coins += n; toast(`🎣 You fished up a pouch of ${n} coins!`); }
+  else { addItem(id, n); toast(`🎣 Caught ${id === OLD_BOOT ? 'an' : 'a'} ${nameOf(id)}!`); }
+  S.rec.fished = (S.rec.fished || 0) + 1; S.rec.caught = S.rec.caught || {}; S.rec.caught[id] = (S.rec.caught[id] || 0) + 1;
+  sfx('splash'); sfx('craft'); endFishing();
+}
+function fishTick(dt) {
+  if (!fishing.state) return;
+  if (selId() !== FISH_ROD || P.pos.distanceTo(fishing.pos) > 18 || getBlock(Math.floor(fishing.pos.x), Math.floor(fishing.pos.y - 0.5), Math.floor(fishing.pos.z)) !== WATER) { endFishing('Your line went slack'); return; }
+  fishing.t -= dt; const now = performance.now() / 1000;
+  if (fishing.state === 'wait') { bobber.position.y = fishing.pos.y + Math.sin(now * 2) * 0.03; if (fishing.t <= 0) { fishing.state = 'bite'; fishing.t = 1.3; sfx('splash'); toast('🐟 Bite! Use the rod now!'); } }
+  else if (fishing.state === 'bite') { bobber.position.y = fishing.pos.y - 0.18 + Math.sin(now * 25) * 0.05; if (fishing.t <= 0) { fishing.state = 'wait'; fishing.t = 3 + Math.random() * 8; toast('It got away… keep waiting'); } }
+  const hp = new THREE.Vector3(); camera.getWorldPosition(hp); const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const tip = hp.addScaledVector(dir, 0.8).add(new THREE.Vector3(0, -0.25, 0)), arr = fishLine.geometry.attributes.position.array;
+  arr[0] = tip.x; arr[1] = tip.y; arr[2] = tip.z; arr[3] = bobber.position.x; arr[4] = bobber.position.y + 0.05; arr[5] = bobber.position.z; fishLine.geometry.attributes.position.needsUpdate = true;
+}
 let hudTick = 0, breakKey = null, breakT = 0, target = null, saveTimer = 0, infoTimer = 0, fpsAcc = 0, fpsN = 0, fps = 0;
 const clock = new THREE.Clock(), tmpV = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), raycaster = new THREE.Raycaster();
 
@@ -3381,6 +3460,7 @@ function frame() {
     if (xr) rayLine.scale.z = target ? Math.max(0.05, Math.hypot(target.x + 0.5 - o.x, target.y + 0.5 - o.y, target.z + 0.5 - o.z) - 0.5) : 6;
   }
   rayLine.visible = xr;
+  if (wantUse && !S.menuOpen && selId() === FISH_ROD) { fishUse(o, d); wantUse = false; }
   if (wantUse && !S.menuOpen && equipSelected()) wantUse = false;
   const cb = combatFrame(dt, xr, o.clone(), d.clone(), wantBreak && !S.menuOpen, triggerHeld);
   if (cb.blockUse) wantUse = false;
@@ -3399,7 +3479,7 @@ function frame() {
   } else highlight.visible = false;
 
   updateSky(dt);
-  tickFarm(dt);
+  tickFarm(dt); fishTick(dt);
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -3407,7 +3487,7 @@ function frame() {
   if (infoTimer > 0.25) {
     infoTimer = 0;
     const hh = Math.floor((S.time * 24 + 6) % 24), mm = Math.floor(((S.time * 24 + 6) % 1) * 60);
-    $('info').innerHTML = `${BIOME_NAMES[S.biome] || ''}${S.rain > 0.5 ? ' · raining' : ''} · ${S.creative ? 'Creative' : 'Survival'}${S.fly ? ' · flying' : ''} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}<br>X ${P.pos.x.toFixed(0)} Y ${P.pos.y.toFixed(0)} Z ${P.pos.z.toFixed(0)} · ${fps} fps`;
+    $('info').innerHTML = `${BIOME_NAMES[S.biome] || ''}${S.rain > 0.5 ? (seasonOf() === 3 ? ' · snowing' : ' · raining') : ''} · ${S.creative ? 'Creative' : 'Survival'}${S.fly ? ' · flying' : ''} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} day ${(S.rec.days || 0) % 7 + 1}${S.cold ? ' · ❄ cold' : ''}${S.storm ? ' · ⛈ storm' : ''}<br>X ${P.pos.x.toFixed(0)} Y ${P.pos.y.toFixed(0)} Z ${P.pos.z.toFixed(0)} · ${fps} fps`;
     if (toastText && performance.now() > toastUntil) toastText = '';
     hudTick = (hudTick + 1) % 2; if (!hudTick) { drawHotbar(); checkGoals(); }
   }
@@ -3431,7 +3511,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
