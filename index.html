@@ -111,6 +111,7 @@
 
 <div id="hurt"></div>
 <div id="webbed"></div>
+<div id="sleepFade" class="hidden" style="position:fixed;inset:0;background:#02030a;opacity:0;z-index:35;pointer-events:none"></div>
 <div id="updBar" class="hidden">✨ New version ready <button id="updGo">Update now</button><button class="x" id="updLater">Later</button></div>
 <div id="hud" class="hidden">
   <div id="cross"></div>
@@ -1076,7 +1077,7 @@ const S = {
   creative: false, fly: false, rd: TOUCH ? 4 : 5, time: 0.08, spawn: null, can: 0, rain: 0, biome: -1, weatherT: 0,
   slots: Array(39).fill(null), sel: 0, cursor: null, // slots 0-8 = hotbar, 9-38 = Backpack
   rec: { villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, statsView: false,
-  acc: [null, null], energy: 20, lastAct: 0, storage: {}, storageView: null, goalsView: false, goalsDone: {}, villageGifts: {}, coins: 25, shopView: null, quests: [], questsSeen: {}, questView: null, questLog: false,
+  acc: [null, null], energy: 20, lastAct: 0, storage: {}, storageView: null, goalsView: false, goalsDone: {}, villageGifts: {}, coins: 25, sleepView: null, shopView: null, quests: [], questsSeen: {}, questView: null, questLog: false,
   str: 0, defBonus: 0, armorBuff: { head: 0, chest: 0, legs: 0, arms: 0 }, buffs: { might: 0, stone: 0, haste: 0 }, chestView: null,
   hp: 12, maxHp: 12, lastHurt: -99, peaceful: false,
   menuOpen: false, playing: false, armor: { head: null, chest: null, legs: null, arms: null },
@@ -1480,7 +1481,7 @@ const GOALS = [
   ['quest', 'Complete a quest for a villager', () => (S.rec.quests || 0) > 0],
   ['village', 'Find a village and talk to a villager', () => S.rec.villages.length > 0 && Object.keys(S.villageGifts).length > 0],
   ['shop', 'Buy or sell something at a village shop', () => (S.rec.bought || 0) + (S.rec.sold || 0) > 0],
-  ['sleep', 'Sleep in a bed to set your home', () => S.rec.slept > 0],
+  ['sleep', 'Sleep in a bed to rest and set your home', () => S.rec.slept > 0],
   ['chest', 'Open a treasure chest', () => S.rec.chests > 0],
   ['fight', 'Defeat a creature of the night', () => Object.keys(S.rec.kills).some(k => !MOB_TYPES[k]?.passive)],
   ['smelt', 'Build a Smelter and smelt an ingot', () => anyGot([IRON, COPPER, SILVER, GOLD])],
@@ -1607,6 +1608,7 @@ function drawChest(g) {
 }
 function drawMenu() {
   const g = mctx; menuRects = []; g.imageSmoothingEnabled = false;
+  if (S.sleepView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(10,12,24,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#4a5a8a'; g.lineWidth = 3; g.stroke(); drawSleep(g); menuTex.needsUpdate = true; return; }
   if (S.questView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(18,16,12,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a7040'; g.lineWidth = 3; g.stroke(); drawQuestDialog(g); menuTex.needsUpdate = true; return; }
   if (S.questLog && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawQuestLog(g); menuTex.needsUpdate = true; return; }
   if (S.shopView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(16,14,10,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a6a30'; g.lineWidth = 3; g.stroke(); drawShop(g); menuTex.needsUpdate = true; return; }
@@ -1799,7 +1801,7 @@ function setMenu(open) {
       const hp = new THREE.Vector3(), hd = new THREE.Vector3(); camera.getWorldPosition(hp); camera.getWorldDirection(hd); hd.y = 0; hd.normalize();
       menuMesh.position.copy(hp).addScaledVector(hd, 0.95); menuMesh.position.y -= 0.12; menuMesh.lookAt(hp.x, menuMesh.position.y, hp.z); menuMesh.visible = true;
     } else { menuCv.classList.remove('hidden'); document.exitPointerLock?.(); }
-  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
+  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
 }
 menuCv.addEventListener('mousemove', e => { const r = menuCv.getBoundingClientRect(); menuHover = [(e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height]; drawMenu(); });
 menuCv.addEventListener('mousedown', e => { e.stopPropagation(); const r = menuCv.getBoundingClientRect(); menuClick((e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height); });
@@ -1978,11 +1980,8 @@ function useAt(hit) {
     sfx('door'); return;
   }
   if (id === BED) {
-    S.rec.slept++; S.energy = 20; S.lastAct = 0;
     S.spawn = new THREE.Vector3(hit.x + 0.5, hit.y + 1, hit.z + 0.5);
-    if (Math.sin(S.time * Math.PI * 2) < -0.05) { S.time = 0.02; toast('You slept through the night. Spawn point set.'); }
-    else toast('Spawn point set. You can sleep once it gets dark.');
-    saveGame(); return;
+    S.sleepView = { x: hit.x, y: hit.y, z: hit.z }; S.statsView = false; setMenu(true); saveGame(); return;
   }
   if (id === CHEST) { openChest(hit.x, hit.y, hit.z); return; }
   if (id === STORAGE) { S.storageView = `${hit.x},${hit.y},${hit.z}`; setMenu(true); return; }
@@ -2685,6 +2684,57 @@ function turnInQuest(q, m) {
 function openQuestDialog(m, q, mode) { S.questView = { m, q, mode }; S.statsView = false; setMenu(true); }
 function wrapText(g, text, x, y, maxW, lh) { let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; }
 function rewardText(q) { return `⛁ ${q.coins} coins${q.bonus ? `  +  ${q.bonus[1]} ${nameOf(q.bonus[0])}` : ''}`; }
+// =====================================================================
+// sleeping: pick how long, see whether you'll wake in daylight or at night
+// =====================================================================
+const HOUR = 1 / 24; // one in-game hour as a fraction of a day (50 real seconds)
+const clockOf = t => { const m = Math.round(((t * 24 + 6) % 24) * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function phaseOf(t) { const e = Math.sin(t * Math.PI * 2), rising = Math.cos(t * Math.PI * 2) > 0; if (e > 0.22) return ['☀️', 'Daytime', '#ffd27a']; if (e > -0.05) return rising ? ['🌅', 'Dawn', '#ffb07a'] : ['🌇', 'Dusk', '#ff9a6a']; return ['🌙', 'Night', '#9fb4ff']; }
+const untilTime = target => { let h = ((target - S.time) % 1 + 1) % 1 / HOUR; if (h < 0.5) h += 24; return h; };
+function sleepOptions() {
+  const morning = untilTime(0.04), evening = untilTime(0.5);
+  return [[1], [2], [4], [6], [8], [12], [morning, 'Until morning'], [evening, 'Until evening']].filter(([h]) => h <= 24);
+}
+function sleepBlocked() {
+  return mobs.find(m => !m.T.passive && !m.T.villager && (!m.T.neutral || m.state === 'chase') && m.pos.distanceTo(P.pos) < 12);
+}
+function doSleep(hours) {
+  const threat = sleepBlocked(); if (threat) { toast(`You can't sleep: a ${threat.T.name} is nearby!`); sfx('deny'); return; }
+  setMenu(false);
+  const t0 = S.time, t1 = t0 + hours * HOUR, dawn = 0.992;
+  let dawns = 0; for (let k = Math.floor(t0); k <= Math.floor(t1); k++) if (k + dawn > t0 && k + dawn <= t1) dawns++;
+  const fade = $('sleepFade'), finish = () => {
+    S.time = ((t1 % 1) + 1) % 1; S.rec.days += dawns; S.wasNight = Math.sin(S.time * Math.PI * 2) < -0.05; S.spectreQ = null;
+    for (let i = 0, n = Math.min(1200, Math.round(hours * 50)); i < n; i++) tickFarm(1); // crops keep growing while you sleep
+    const before = S.energy; S.energy = Math.min(20, S.energy + hours * 2.5); S.lastAct = 0; S.hp = Math.min(maxHP(), S.hp + hours * 2);
+    S.rec.slept++; S.rec.sleptHours = (S.rec.sleptHours || 0) + hours;
+    const ph = phaseOf(S.time); toast(`${ph[0]} You slept ${hours % 1 ? hours.toFixed(1) : hours} hour${hours === 1 ? '' : 's'}. It's ${clockOf(S.time)} · ${ph[1]}. Energy +${Math.round(S.energy - before)}`);
+    sfx('craft'); drawHotbar(); saveGame();
+  };
+  if (fade && !renderer.xr.isPresenting) { fade.style.transition = 'opacity .7s'; fade.classList.remove('hidden'); requestAnimationFrame(() => fade.style.opacity = 1); setTimeout(() => { finish(); fade.style.opacity = 0; setTimeout(() => fade.classList.add('hidden'), 800); }, 1100); }
+  else finish();
+}
+function drawSleep(g) {
+  const now = phaseOf(S.time);
+  g.fillStyle = '#e8ecf2'; g.font = '700 28px system-ui'; g.fillText('🛏 Sleep', 28, 48);
+  g.fillStyle = '#aab4c4'; g.font = '15px system-ui'; g.fillText(`It's ${clockOf(S.time)} (${now[1].toLowerCase()}). Spawn point set to this bed. How long do you want to sleep?`, 30, 78);
+  mbtn(g, 852, 16, 152, 42, 'Cancel', () => setMenu(false));
+  const threat = sleepBlocked();
+  sleepOptions().forEach(([h, label], i) => {
+    const col = i % 2, row = Math.floor(i / 2), x = 28 + col * 494, y = 100 + row * 124, wake = S.time + h * HOUR, ph = phaseOf(wake), hov = menuHover[0] >= x && menuHover[0] <= x + 474 && menuHover[1] >= y && menuHover[1] <= y + 112;
+    g.fillStyle = hov && !threat ? '#232c40' : '#1a202c'; g.beginPath(); g.roundRect(x, y, 474, 112, 14); g.fill();
+    g.strokeStyle = ph[2]; g.globalAlpha = 0.6; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+    g.font = '54px system-ui'; g.textAlign = 'center'; g.fillText(ph[0], x + 56, y + 74); g.textAlign = 'left';
+    const hrs = Math.round(h * 10) / 10;
+    g.fillStyle = '#fff'; g.font = '700 22px system-ui'; g.fillText(label ? `${label}` : `${hrs} hour${hrs === 1 ? '' : 's'}`, x + 108, y + 36);
+    g.fillStyle = ph[2]; g.font = '600 16px system-ui'; g.fillText(`Wake at ${clockOf(wake)} · ${ph[1]}${label ? `  (${hrs} h)` : ''}`, x + 108, y + 64);
+    const en = Math.min(20 - S.energy, h * 2.5), hp = Math.min(maxHP() - S.hp, h * 2);
+    g.fillStyle = '#c9d4e4'; g.font = '14px system-ui'; g.fillText(`⚡ +${Math.round(en)} energy${hp > 0 ? `   ❤ +${Math.round(hp / 2 * 10) / 10} heart${Math.round(hp / 2 * 10) / 10 === 1 ? '' : 's'}` : ''}${h >= 8 ? '   🌱 crops grow' : ''}`, x + 108, y + 92);
+    menuRects.push({ x, y, w: 474, h: 112, fn: () => doSleep(h) });
+  });
+  if (threat) { g.fillStyle = '#e08a8a'; g.font = '600 16px system-ui'; g.fillText(`You can't sleep right now: a ${threat.T.name} is nearby.`, 30, 612); }
+  else { g.fillStyle = '#7a8597'; g.font = '14px system-ui'; g.fillText('Sleeping restores energy (full after 8 hours) and health, passes time, and lets crops grow.', 30, 612); }
+}
 function drawQuestDialog(g) {
   const { m, q, mode } = S.questView;
   g.fillStyle = '#ffd27a'; g.font = '700 28px system-ui'; g.fillText(mode === 'offer' ? '❗ A request' : mode === 'turnin' ? '❓ Quest complete' : '📜 Quest in progress', 28, 48);
@@ -3260,7 +3310,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
