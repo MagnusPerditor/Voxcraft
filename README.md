@@ -11,7 +11,7 @@ A Minecraft-style voxel world in a single web page: explore endless biomes, mine
 
 ## What's in the world
 
-Endless biomes (lush forest, desert, coast, prairie) with seasons, snow and thunderstorms · mining down through clay, basalt and bedrock to seven ores · farming with 10 crops · crafting bench, furnace, smelter, forge and alchemy table · weapons, metal/leather/fur armor, runes, potions and jewellery · wildlife, night monsters, cave creatures by depth and three cave bosses · fishing · taming pets and keeping hens · hamlets, villages and towns with shops, quests, reputation and daily routines · your own homestead with settlers and the Mayor title · a world map, a journal with a bestiary and achievements.
+Endless biomes (lush forest, desert, coast, prairie) with seasons, snow and thunderstorms · mining down through clay, basalt and bedrock to seven ores · farming with 10 crops · crafting bench, furnace, smelter, forge and alchemy table · weapons, metal/leather/fur armor, runes, potions and jewellery · wildlife, night monsters, cave creatures by depth and three cave bosses · fishing · taming pets and keeping hens · hamlets, villages and towns with shops, quests, reputation and daily routines · your own homestead with settlers and the Mayor title · a world map, a journal with a bestiary and achievements · Swiftgates for fast travel between settlements and gates you build.
 
 ## Controls
 

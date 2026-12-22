@@ -165,7 +165,7 @@ const SMELTER = 87, FORGE = 88, COPPER_ORE = 89, GOLD_ORE = 90, SILVER_ORE = 91,
 const RAW_COPPER = 133, RAW_GOLD = 134, COPPER = 135, GOLD = 136, SWORD0 = 137, ARMOR0 = 150;
 const DAGGER = 137, SHORT_SWORD = 138, LONG_SWORD = 139, ADV_SWORD = 140, EPIC_SWORD = 141;
 const BOW = 197, ARROW = 198, FIBER = 199, LIFE_CRYSTAL = 200, ESSENCE = 216;
-const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278, MAP = 279;
+const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278, MAP = 279, GATE_STONE = 280;
 const WHOLE_CHICKEN = 242, TURKEY_BREAST = 243, WHOLE_TURKEY = 244, ROAST_TURKEY = 245;
 const PATH = 99;
 const STORAGE = 98, FEATHER = 229, RAW_POULTRY = 230, RAW_PORK = 231, COOKED_POULTRY = 232, COOKED_PORK = 233, BREAD = 234, ROAST_CORN = 235, COOKED_BEANS = 236, TOFU = 237, SALSA = 238, HOT_SAUCE = 239, STUFFED_PEPPER = 240, CHILI = 241;
@@ -316,6 +316,7 @@ item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 
 item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
 item(FISH_ROD, 'Fishing Rod', { desc: 'Use it facing water to cast; use again when a fish bites' }); item(BAIT, 'Bait Worm', { desc: 'Carry bait and fish bite twice as fast (one per cast)' });
 item(TROUT, 'Raw Trout', { food: 2 }); item(COD, 'Raw Cod', { food: 2 }); item(COOKED_TROUT, 'Grilled Trout', { food: 9, cooked: true }); item(COOKED_COD, 'Baked Cod', { food: 11, cooked: true }); item(OLD_BOOT, 'Old Boot', { desc: 'Somebody lost this. Worthless.' });
+item(GATE_STONE, 'Swiftgate Stone', { desc: 'Use it on the ground to raise your own Swiftgate' });
 item(MAP, 'Map', { desc: 'Keep it with you and press M (or use it) to see everywhere you have explored' });
 item(EGG, 'Egg', { food: 1 }); item(FRIED_EGG, 'Fried Egg', { food: 5, cooked: true });
 item(LANTERN, 'Lantern', { desc: 'Keep it on your hotbar: lights up everything around you' });
@@ -391,7 +392,7 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
-RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE });
+RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE }, { out: [GATE_STONE, 1], inp: [[STONEBRICK, 8], [ESSENCE, 3], [DIAMOND, 1]], st: ALCHEMY });
 RECIPES.push({ out: [FRIED_EGG, 1], inp: [[EGG, 1]], st: FURNACE }, { out: [BREAD, 2], inp: [[PRODUCE0, 3], [EGG, 1]], st: FURNACE });
 RECIPES.push({ out: [FISH_ROD, 1], inp: [[STICK, 3], [FIBER, 3]], st: TABLE }, { out: [BAIT, 4], inp: [[RAT_MEAT, 1]] }, { out: [COOKED_TROUT, 1], inp: [[TROUT, 1]], st: FURNACE }, { out: [COOKED_COD, 1], inp: [[COD, 1]], st: FURNACE }, { out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
 RECIPES.push(
@@ -414,7 +415,7 @@ RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { ou
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -776,6 +777,11 @@ function buildVillage(key, rx, rz, vx, vz, hv) {
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = gx + dx, z = gz + dz, edge = Math.abs(dx) === 3 || Math.abs(dz) === 3; column(x, z, gy, edge ? LOG : dx === 0 ? WATER : WET_FARMLAND, 4); if (!edge && dx) put(x, gy + 1, z, cropId([0, 1, 2, 8, 4, 3, 9][Math.floor(hash2(x, z, 67) * 7)], 3)); }
     for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let t = 10; t < L - 2; t += 8) { const x = vx + ax * t + az * 2, z = vz + az * t + ax * 2, g = gnd(x, z); put(x, g + 1, z, LOG); put(x, g + 2, z, LOG); put(x, g + 3, z, LAMP); }
   }
+  // the Swiftgate: a stone arch on the plaza's edge, in the quadrant with no farm
+  const gq = PR + 3, gx = vx + fsx * gq, gz = vz - fsz * gq, gy = hv;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -2; dx <= 2; dx++) column(gx + dx, gz + dz, gy, dz === 0 && Math.abs(dx) <= 1 ? STONEBRICK : COBBLE, 6);
+  for (const dx of [-1, 1]) for (let y = gy + 1; y <= gy + 4; y++) put(gx + dx, y, gz, STONEBRICK);
+  for (let dx = -1; dx <= 1; dx++) put(gx + dx, gy + 5, gz, STONEBRICK); put(gx, gy + 6, gz, LAMP);
   // houses along the roads, doors facing the road
   const houses = [], spots = [];
   for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const d of SZ.rings) for (const side of [1, -1]) spots.push([ax, az, d, side]);
@@ -802,7 +808,7 @@ function buildVillage(key, rx, rz, vx, vz, hv) {
   for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { const g = gnd(vx + dx, vz + dz); column(vx + dx, vz + dz, g, COBBLE, 4); put(vx + dx, g + 1, vz + dz, LOG); put(vx + dx, g + 2, vz + dz, LOG); put(vx + dx, g + 3, vz + dz, LAMP); }
   const byChunk = new Map();
   for (const [x, y, z, id] of list) { if (id === null || y < 1 || y >= CH) continue; const k = ckey(Math.floor(x / CS), Math.floor(z / CS)); let a = byChunk.get(k); if (!a) byChunk.set(k, a = []); a.push([x, y, z, id]); }
-  return { key, name, shops, size, kind: SZ.kind, R: L + 6, x: vx, z: vz, y: hv, houses, plaza: [vx + 3, hv + 1, vz], farm: [fx, fy + 1, fz + 4], armEnds, byChunk, populated: false, villagers: [] };
+  return { key, name, shops, size, kind: SZ.kind, R: L + 6, gate: { x: gx, y: gy + 1, z: gz, axis: 'x' }, x: vx, z: vz, y: hv, houses, plaza: [vx + 3, hv + 1, vz], farm: [fx, fy + 1, fz + 4], armEnds, byChunk, populated: false, villagers: [] };
 }
 function buildHouse(put, cx, cz, fy, facing, r1, r2) {
   const rot = (lx, lz) => [[cx + lx, cz + lz], [cx - lx, cz - lz], [cx + lz, cz - lx], [cx - lz, cz + lx]][facing];
@@ -1215,6 +1221,7 @@ function drawItemIcon(g, id) {
     case FISH_ROD: { line('#8a5a2a', 4, [[12, 56], [50, 8]]); g.strokeStyle = '#e8e8f0'; g.lineWidth = 1; g.beginPath(); g.moveTo(50, 8); g.quadraticCurveTo(58, 30, 54, 50); g.stroke(); g.fillStyle = '#e04040'; g.beginPath(); g.arc(54, 52, 4, 0, 7); g.fill(); g.fillStyle = '#c0c0c8'; g.beginPath(); g.arc(20, 46, 5, 0, 7); g.fill(); break; }
     case BAIT: { g.strokeStyle = '#d87a8a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 40); g.bezierCurveTo(24, 18, 38, 56, 50, 26); g.stroke(); g.lineCap = 'butt'; break; }
     case TROUT: case COOKED_TROUT: case COD: case COOKED_COD: { const raw = id === TROUT || id === COD, c = id === TROUT ? '#8aa86a' : id === COD ? '#a8a090' : '#c08040', d = raw ? (id === TROUT ? '#5a7a4a' : '#7a7468') : '#7a4a20'; blob(c, [[6, 32], [18, 20], [40, 19], [50, 32], [40, 45], [18, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === TROUT) { g.fillStyle = '#e88a8a'; g.fillRect(14, 30, 30, 4); } g.fillStyle = '#111'; g.beginPath(); g.arc(14, 29, 2, 0, 7); g.fill(); break; }
+    case GATE_STONE: { blob('#8a8e98', [[18, 58], [46, 58], [50, 20], [32, 6], [14, 20]]); const gr = g.createRadialGradient(32, 34, 2, 32, 34, 13); gr.addColorStop(0, '#e8fbff'); gr.addColorStop(0.5, '#5ad8ff'); gr.addColorStop(1, 'rgba(60,120,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(32, 34, 13, 0, 7); g.fill(); break; }
     case MAP: { blob('#e8dcb8', [[8, 12], [24, 8], [40, 12], [56, 8], [56, 52], [40, 56], [24, 52], [8, 56]]); g.strokeStyle = '#a89870'; g.lineWidth = 1; for (const x of [24, 40]) { g.beginPath(); g.moveTo(x, 10); g.lineTo(x, 54); g.stroke(); } g.fillStyle = '#6aa860'; g.beginPath(); g.ellipse(22, 28, 9, 7, 0, 0, 7); g.fill(); g.fillStyle = '#5a8ad8'; g.beginPath(); g.ellipse(42, 40, 8, 6, 0.4, 0, 7); g.fill(); g.strokeStyle = '#c03030'; g.lineWidth = 3; g.beginPath(); g.moveTo(34, 20); g.lineTo(40, 26); g.moveTo(40, 20); g.lineTo(34, 26); g.stroke(); break; }
     case EGG: case FRIED_EGG: if (id === EGG) { g.fillStyle = '#f4ecd8'; g.beginPath(); g.ellipse(32, 34, 14, 19, 0, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(27, 27, 4, 6, -0.4, 0, 7); g.fill(); } else { blob('#fbfbf4', [[10, 30], [20, 14], [42, 12], [56, 28], [48, 50], [22, 52]]); g.fillStyle = '#f4b820'; g.beginPath(); g.arc(32, 32, 10, 0, 7); g.fill(); } break;
     case OLD_BOOT: blob('#5a4030', [[16, 12], [34, 12], [34, 38], [54, 44], [54, 56], [14, 56]]); break;
@@ -1332,6 +1339,7 @@ function drawHotbar() {
   const id = selId();
   if (id != null) { const it = IT[id]; let extra = it?.weapon ? `  ⚔ ${Math.round(weaponStats().dmg * 10) / 10} dmg` : ''; if (id === BOW) extra = `  (${countOf(ARROW) === Infinity ? '∞' : countOf(ARROW)} arrows)`; g.fillText(stackName(S.slots[S.sel]) + extra, 252, 122); }
   if (performance.now() < toastUntil) { g.font = '15px system-ui'; g.fillStyle = '#ffe9a8'; g.fillText(toastText, 252, 148); }
+  else if (gateNear) { g.font = '600 13px system-ui'; g.fillStyle = '#9fe4ff'; g.fillText(`🌀 ${gateNear.name} Swiftgate: use it to travel`, 252, 148); }
   else if (S.quests.length) { const q = S.quests.find(x => qDone(x) && (x.type !== 'courier' || x.delivered)) || S.quests[0], ok = qDone(q) && (q.type !== 'courier' || q.delivered); g.font = '13px system-ui'; g.fillStyle = ok ? '#7fe0a0' : '#ffd27a'; g.fillText(`${ok ? '✓ Quest done: return to ' + q.giver : 'Quest: ' + qObjective(q)}`, 252, 148); }
   else { const ng = nextGoal(); if (ng) { g.font = '13px system-ui'; g.fillStyle = '#9fd0ff'; g.fillText(`Goal: ${ng[1]}`, 252, 148); } }
   if (S.spawn) { const dx = S.spawn.x - P.pos.x, dz = S.spawn.z - P.pos.z, dist = Math.hypot(dx, dz); const f = forwardFlat(); const ang = Math.atan2(dx * f.z - dz * f.x, dx * f.x + dz * f.z); const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']; const k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
@@ -1538,6 +1546,7 @@ const GOALS = [
   ['quest', 'Complete a quest for a villager', () => (S.rec.quests || 0) > 0],
   ['mayor', 'Complete 10 quests to become Mayor', () => !!S.mayor],
   ['settler', 'Build up your homestead until a settler moves in', () => (S.settlers || []).length > 0],
+  ['swiftgate', 'Travel through a Swiftgate', () => (S.rec.travels || 0) > 0],
   ['village', 'Find a village and talk to a villager', () => S.rec.villages.length > 0 && Object.keys(S.villageGifts).length > 0],
   ['shop', 'Buy or sell something at a village shop', () => (S.rec.bought || 0) + (S.rec.sold || 0) > 0],
   ['sleep', 'Sleep in a bed to rest and set your home', () => S.rec.slept > 0],
@@ -1571,6 +1580,7 @@ const ACHIEVEMENTS = [
   ['alchemist', '⚗', 'Alchemist', 'Build an Alchemy Table', () => !!S.rec.got[ALCHEMY]],
   ['sleepy', '😴', 'Well Rested', 'Sleep 100 hours in total', () => (S.rec.sleptHours || 0) >= 100],
   ['miner', '⛏', 'Deep Delver', 'Mine 1,000 blocks', () => (S.rec.mined || 0) >= 1000],
+  ['gates', '🌀', 'Gatewalker', 'Attune 8 Swiftgates', () => Object.keys(S.gatesKnown || {}).length >= 8],
 ];
 function checkAchievements() { if (S.creative) return; S.ach = S.ach || {}; for (const [k, ic, name, , f] of ACHIEVEMENTS) if (!S.ach[k] && f()) { S.ach[k] = S.rec.days + 1; toast(`🏆 Achievement unlocked: ${ic} ${name}!`); sfx('craft'); break; } }
 function checkGoals() { checkAchievements(); if (S.creative) return; for (const [k, t, f] of GOALS) if (!S.goalsDone[k] && f()) { S.goalsDone[k] = 1; toast(`Goal complete: ${t.split(':')[0]}!`); sfx('craft'); break; } }
@@ -1691,6 +1701,7 @@ function drawMenu() {
   const g = mctx; menuRects = []; g.imageSmoothingEnabled = false;
   if (S.sleepView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(10,12,24,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#4a5a8a'; g.lineWidth = 3; g.stroke(); drawSleep(g); menuTex.needsUpdate = true; return; }
   if (S.questView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(18,16,12,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a7040'; g.lineWidth = 3; g.stroke(); drawQuestDialog(g); menuTex.needsUpdate = true; return; }
+  if (S.gateView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(8,14,26,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#3a8ab8'; g.lineWidth = 3; g.stroke(); drawGateMenu(g); menuTex.needsUpdate = true; return; }
   if (S.mapView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawMap(g); menuTex.needsUpdate = true; return; }
   if (S.journal && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(20,16,12,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawJournal(g); menuTex.needsUpdate = true; return; }
   if (S.questLog && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawQuestLog(g); menuTex.needsUpdate = true; return; }
@@ -1839,7 +1850,7 @@ function invCat(id) {
   const it = IT[id];
   if (it?.armor || it?.acc) return 'armor';
   if (it?.weapon || it?.kind === 'bow' || id === ARROW) return 'weapons';
-  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN || id === MAP) return 'tools';
+  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN || id === MAP || id === GATE_STONE) return 'tools';
   if ((id >= SEED0 && id < SEED0 + 10) || (id >= PRODUCE0 && id < PRODUCE0 + 10) || id === SAPLING || id === FLOWER_R || id === FLOWER_Y) return 'farming';
   if (it?.food !== undefined) return 'food';
   if (it?.rune || it?.use || id === LIFE_CRYSTAL || id === ESSENCE || id === STR_TONIC || id === DEF_TONIC) return 'magic';
@@ -1903,7 +1914,7 @@ function setMenu(open) {
       const hp = new THREE.Vector3(), hd = new THREE.Vector3(); camera.getWorldPosition(hp); camera.getWorldDirection(hd); hd.y = 0; hd.normalize();
       menuMesh.position.copy(hp).addScaledVector(hd, 0.95); menuMesh.position.y -= 0.12; menuMesh.lookAt(hp.x, menuMesh.position.y, hp.z); menuMesh.visible = true;
     } else { menuCv.classList.remove('hidden'); document.exitPointerLock?.(); }
-  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
+  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.gateView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
 }
 menuCv.addEventListener('mousemove', e => { const r = menuCv.getBoundingClientRect(); menuHover = [(e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height]; drawMenu(); });
 menuCv.addEventListener('mousedown', e => { e.stopPropagation(); const r = menuCv.getBoundingClientRect(); menuClick((e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height); });
@@ -2081,6 +2092,7 @@ const replaceable = id => id === AIR || id === WATER || B[id].cross;
 function forwardFlat() { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; return d.normalize(); }
 function useAt(hit) {
   const id = hit.id;
+  if (selId() === GATE_STONE && hit.n[1] === 1) { placeGate(hit.x, hit.y + 1, hit.z); return; }
   if (isDoor(id)) {
     const by = doorTop(id) ? hit.y - 1 : hit.y, b = getBlock(hit.x, by, hit.z), open = doorOpen(b) ? 0 : 1, ax = doorAxis(b);
     setBlock(hit.x, by, hit.z, doorId(ax, open, 0)); if (isDoor(getBlock(hit.x, by + 1, hit.z))) setBlock(hit.x, by + 1, hit.z, doorId(ax, open, 1));
@@ -2214,7 +2226,7 @@ function saveGame() {
   try { setTimeout(syncWrite, 0);
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, storage: S.storage, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2229,7 +2241,7 @@ function loadGame(json) {
   else if (s.inv) { for (const [id, n] of s.inv) if (valid(id)) addItem(id, n); } // older saves
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
   S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
-  S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
+  S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.gates = s.gates || []; S.gatesKnown = s.gatesKnown || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
   S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null);
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
   S.maxHp = s.maxHp || 12; S.hp = Math.min(s.hp ?? S.maxHp, S.maxHp); S.peaceful = !!s.peaceful;
@@ -3028,6 +3040,89 @@ function exploreTick() {
   if (exploreTick.last === k) return; exploreTick.last = k;
   for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dz * dz <= 10) S.explored.add((cx + dx) + ',' + (cz + dz));
 }
+// =====================================================================
+// Swiftgates: stone arches in every settlement (and any you build); attune by visiting, then travel between them
+// =====================================================================
+const gateMeshes = new Map();
+const PORTAL_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform float uTime; varying vec2 vUv; void main(){ vec2 p = (vUv - 0.5) * vec2(1.0, 2.4); float r = length(p), a = atan(p.y, p.x); float sw = sin(a * 5.0 - r * 14.0 + uTime * 3.0) * 0.5 + 0.5; float edge = smoothstep(1.18, 0.7, r); vec3 c = mix(vec3(0.15, 0.45, 1.0), vec3(0.6, 0.95, 1.0), sw); gl_FragColor = vec4(c * (0.55 + 0.6 * sw), edge * (0.55 + 0.35 * sw)); }' });
+function allGates() {
+  const out = [];
+  for (const key of S.rec.villages || []) { const [rx, rz] = key.split(',').map(Number), v = getVillage(rx, rz); if (v?.gate) out.push({ id: 'v:' + v.key, name: v.name, kind: v.kind, ...v.gate }); }
+  (S.gates || []).forEach((g, i) => out.push({ id: 'p:' + g.id, name: g.name, kind: 'your gate', own: true, ...g }));
+  return out;
+}
+function knownGates() { const k = S.gatesKnown || {}; return allGates().filter(g => k[g.id]); }
+function gateMesh(g) {
+  if (gateMeshes.has(g.id)) return gateMeshes.get(g.id);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.9), PORTAL_MAT); m.position.set(g.x + 0.5, g.y + 1.45, g.z + 0.5); if (g.axis === 'z') m.rotation.y = Math.PI / 2;
+  m.renderOrder = 5; scene.add(m); gateMeshes.set(g.id, m); return m;
+}
+let gateNear = null, gateTick = 0, travelHold = 0;
+function gatesTick(dt) {
+  PORTAL_MAT.uniforms.uTime.value += dt;
+  if (travelHold > 0) { travelHold -= dt; const c = chunks.get(ckey(Math.floor(P.pos.x / CS), Math.floor(P.pos.z / CS))); if (!c || !c.mesh) { P.vel.set(0, 0, 0); P.pos.y = S.travelY; } else travelHold = 0; }
+  gateTick -= dt; if (gateTick > 0) return; gateTick = 0.25;
+  // nearby settlements' gates (found or not) show their portal; walking up to one attunes it
+  const near = []; for (const v of villagesNear(P.pos.x, P.pos.z, 90)) if (v.gate) near.push({ id: 'v:' + v.key, name: v.name, kind: v.kind, ...v.gate });
+  (S.gates || []).forEach(g => near.push({ id: 'p:' + g.id, name: g.name, kind: 'your gate', own: true, ...g }));
+  gateNear = null;
+  for (const g of near) {
+    const d = Math.hypot(g.x + 0.5 - P.pos.x, g.z + 0.5 - P.pos.z);
+    if (d < 120) gateMesh(g).visible = true;
+    if (d < 7 && Math.abs(g.y - P.pos.y) < 6) { S.gatesKnown = S.gatesKnown || {}; if (!S.gatesKnown[g.id]) { S.gatesKnown[g.id] = 1; toast(`🌀 Swiftgate attuned: ${g.name}. Use it to travel to any gate you've attuned.`); sfx('craft'); saveGame(); } }
+    if (d < 2.6 && Math.abs(g.y - P.pos.y) < 3) gateNear = g;
+  }
+  for (const [id, m] of gateMeshes) if (Math.hypot(m.position.x - P.pos.x, m.position.z - P.pos.z) > 140) { scene.remove(m); gateMeshes.delete(id); }
+}
+const gateCost = (from, to) => S.creative ? 0 : Math.max(5, Math.round(Math.hypot(to.x - from.x, to.z - from.z) / 25));
+function openGate(g) { S.gateView = { from: g, page: 0 }; S.statsView = false; setMenu(true); sfx('click'); }
+function swiftTravel(from, to) {
+  const cost = gateCost(from, to), foe = mobs.find(m => !m.T.passive && !m.T.villager && !m.pet && m.state === 'chase' && m.pos.distanceTo(P.pos) < 10);
+  if (foe) { toast(`The gate won't open while a ${foe.T.name} is chasing you!`); sfx('deny'); return; }
+  if (S.coins < cost) { toast(`You need ⛁ ${cost} to travel there`); sfx('deny'); return; }
+  S.coins -= cost; S.rec.travels = (S.rec.travels || 0) + 1; setMenu(false); sfx('craft');
+  const fade = $('sleepFade'), go = () => {
+    const off = to.axis === 'z' ? [1.6, 0] : [0, 1.6];
+    P.pos.set(to.x + 0.5 + off[0], to.y + 0.05, to.z + 0.5 + off[1]); P.vel.set(0, 0, 0); S.travelY = P.pos.y; travelHold = 6;
+    P.yaw = to.axis === 'z' ? -Math.PI / 2 : 0; fishing.state && endFishing();
+    toast(`🌀 You step out of the Swiftgate at ${to.name}${cost ? ` (−⛁ ${cost})` : ''}`); saveGame();
+  };
+  if (fade && !renderer.xr.isPresenting) { fade.style.background = '#0a2040'; fade.style.transition = 'opacity .45s'; fade.classList.remove('hidden'); requestAnimationFrame(() => fade.style.opacity = 1); setTimeout(() => { go(); setTimeout(() => { fade.style.opacity = 0; setTimeout(() => { fade.classList.add('hidden'); fade.style.background = '#02030a'; }, 600); }, 450); }, 500); }
+  else go();
+}
+function placeGate(x, y, z) {
+  const axis = Math.abs(Math.sin(P.yaw)) > Math.abs(Math.cos(P.yaw)) ? 'z' : 'x';
+  const at = (a, b) => axis === 'x' ? [x + a, z + b] : [x + b, z + a];
+  for (const a of [-1, 0, 1]) for (let dy = 0; dy <= 5; dy++) { const [px, pz] = at(a, 0); if (getBlock(px, y + dy, pz) && !B[getBlock(px, y + dy, pz)].cross) { toast('Not enough room here: a Swiftgate needs a clear space 3 wide and 6 tall'); sfx('deny'); return false; } }
+  for (const a of [-1, 1]) for (let dy = 0; dy <= 3; dy++) { const [px, pz] = at(a, 0); setBlock(px, y + dy, pz, STONEBRICK); }
+  for (const a of [-1, 0, 1]) { const [px, pz] = at(a, 0); setBlock(px, y + 4, pz, STONEBRICK); }
+  S.gates = S.gates || []; const id = Date.now().toString(36), n = S.gates.length + 1, nearHome = S.spawn && Math.hypot(S.spawn.x - x, S.spawn.z - z) < 30;
+  const g = { id, name: nearHome && !S.gates.some(q => q.name === 'Homestead') ? 'Homestead' : `Waystone ${n}`, x, y, z, axis };
+  S.gates.push(g); S.gatesKnown = S.gatesKnown || {}; S.gatesKnown['p:' + id] = 1; takeItem(GATE_STONE, 1);
+  toast(`🌀 You raised a Swiftgate: ${g.name}`); sfx('craft'); saveGame(); return true;
+}
+function drawGateMenu(g) {
+  const gv = S.gateView, from = gv.from, list = knownGates().filter(t => t.id !== from.id).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+  g.fillStyle = '#9fe4ff'; g.font = '700 28px system-ui'; g.fillText(`🌀 Swiftgate · ${from.name}`, 28, 48);
+  g.fillStyle = '#9fb0c8'; g.font = '15px system-ui'; g.fillText(`Travel to any Swiftgate you've attuned. Walk up to a gate to attune it. You have ⛁ ${S.coins}.`, 30, 76);
+  mbtn(g, 852, 16, 152, 42, 'Close', () => setMenu(false));
+  if (!list.length) { g.fillStyle = '#6c7380'; g.font = '17px system-ui'; g.fillText("You haven't attuned any other Swiftgates yet. Every hamlet, village and town has one.", 30, 140); }
+  const per = 8, pages = Math.max(1, Math.ceil(list.length / per)); gv.page = clamp(gv.page, 0, pages - 1);
+  list.slice(gv.page * per, gv.page * per + per).forEach((t, i) => {
+    const x = 28 + (i % 2) * 494, y = 96 + Math.floor(i / 2) * 120, d = Math.round(Math.hypot(t.x - from.x, t.z - from.z)), cost = gateCost(from, t), ok = S.coins >= cost;
+    g.fillStyle = '#16202e'; g.beginPath(); g.roundRect(x, y, 474, 108, 14); g.fill(); g.strokeStyle = 'rgba(90,200,255,.35)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#fff'; g.font = '40px system-ui'; g.fillText(t.own ? '🗿' : t.kind === 'town' ? '🏰' : t.kind === 'hamlet' ? '🛖' : '🏘', x + 16, y + 66);
+    g.fillStyle = '#fff'; g.font = '700 20px system-ui'; g.fillText(t.name, x + 78, y + 36);
+    g.fillStyle = '#9fb0c8'; g.font = '14px system-ui'; g.fillText(`${t.own ? 'Your Swiftgate' : t.kind[0].toUpperCase() + t.kind.slice(1)} · ${d} blocks ${compassDir(t.x - from.x, t.z - from.z)}`, x + 78, y + 60);
+    g.fillStyle = ok ? '#f4cc4a' : '#e08a8a'; g.font = '700 17px system-ui'; g.fillText(cost ? `⛁ ${cost}` : 'Free', x + 78, y + 90);
+    mbtn(g, x + 336, y + 58, 124, 38, 'Travel', () => swiftTravel(from, t), ok, true, 16);
+  });
+  if (pages > 1) { mbtn(g, 28, 600, 70, 40, '▲', () => { gv.page--; drawMenu(); }, gv.page > 0); mbtn(g, 108, 600, 70, 40, '▼', () => { gv.page++; drawMenu(); }, gv.page < pages - 1); }
+  g.fillStyle = '#7a8597'; g.font = '14px system-ui'; g.fillText('Cost: 1 coin per 25 blocks (at least 5). Gates won\'t open while you are being chased. Pets come with you.', 196, 626);
+  if (from.own) mbtn(g, 28, 652, 220, 40, 'Take down this gate', () => { S.gates = S.gates.filter(q => 'p:' + q.id !== from.id); const m = gateMeshes.get(from.id); if (m) { scene.remove(m); gateMeshes.delete(from.id); } addItem(GATE_STONE, 1); toast('Swiftgate taken down: you got the Swiftgate Stone back'); setMenu(false); }, true, false, 14);
+}
 function openMap() { if (!S.creative && countOf(MAP) <= 0) { toast('Craft a Map at a Crafting Bench (3 Plant Fiber + 1 Coal) to see where you have been'); sfx('deny'); return; } S.statsView = true; S.mapView = true; S.mapZoom = S.mapZoom || 2; setMenu(true); }
 function drawMap(g) {
   g.fillStyle = '#e8ecf2'; g.font = '700 26px system-ui'; g.fillText('🗺 Map', 28, 46);
@@ -3048,6 +3143,7 @@ function drawMap(g) {
   for (const key of S.rec.villages || []) { const [rx, rz] = key.split(',').map(Number), v = getVillage(rx, rz); if (v) pin(v.x, v.z, v.kind === 'town' ? '🏰' : v.kind === 'hamlet' ? '🛖' : '🏘', v.name); }
   if (S.spawn) pin(S.spawn.x, S.spawn.z, '🏠', 'Home', '#ffe9a8');
   for (const q of S.quests) { const t = q.type === 'courier' && !q.delivered ? q.target : { x: q.gx, z: q.gz }; pin(t.x, t.z, '⭐', q.type === 'courier' && !q.delivered ? 'Deliver letter' : q.giver, '#ffd84a'); }
+  for (const gt of knownGates()) pin(gt.x + (gt.own ? 0 : 3), gt.z + (gt.own ? 0 : 3), '🌀', gt.own ? gt.name : '', '#9fe4ff');
   for (const m of mobs) if (m.pet) pin(m.pos.x, m.pos.z, '🐾', m.pet.name, '#ffb0c0');
   // you
   g.save(); g.translate(cxp, cyp); g.rotate(-P.yaw + Math.PI); g.fillStyle = '#ff5040'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
@@ -3770,6 +3866,7 @@ function frame() {
   rayLine.visible = xr;
   if (wantUse && !S.menuOpen && selId() === FISH_ROD) { fishUse(o, d); wantUse = false; }
   if (wantUse && !S.menuOpen && selId() === MAP) { openMap(); wantUse = false; }
+  if (wantUse && !S.menuOpen && gateNear && selId() !== GATE_STONE) { openGate(gateNear); wantUse = false; }
   if (wantUse && !S.menuOpen && equipSelected()) wantUse = false;
   const cb = combatFrame(dt, xr, o.clone(), d.clone(), wantBreak && !S.menuOpen, triggerHeld);
   if (cb.blockUse) wantUse = false;
@@ -3789,7 +3886,7 @@ function frame() {
   } else highlight.visible = false;
 
   updateSky(dt);
-  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick();
+  tickFarm(dt); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -3821,7 +3918,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
