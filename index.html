@@ -1255,7 +1255,7 @@ const S = {
   acc: [null, null], energy: 20, lastAct: 0, storage: {}, hives: {}, festivals: {}, festView: null, storageView: null, goalsView: false, goalsDone: {}, villageGifts: {}, coins: 25, sleepView: null, shopView: null, quests: [], questsSeen: {}, questView: null, questLog: false,
   str: 0, defBonus: 0, armorBuff: { head: 0, chest: 0, legs: 0, arms: 0 }, buffs: { might: 0, stone: 0, haste: 0 }, chestView: null,
   hp: 12, maxHp: 12, lastHurt: -99, peaceful: false,
-  menuOpen: false, playing: false, armor: { head: null, chest: null, legs: null, arms: null },
+  menuOpen: false, playing: false, off: null, armor: { head: null, chest: null, legs: null, arms: null },
 };
 const P = { kb: new THREE.Vector3(), pos: new THREE.Vector3(), vel: new THREE.Vector3(), onGround: false, yaw: 0, pitch: 0, rigYaw: 0, inWater: false };
 const PW = 0.3, PH = 1.75, GRAV = 26, JUMP = 8.2;
@@ -1629,10 +1629,18 @@ function charStats() {
   return {
     health: `${Math.ceil(S.hp) / 2} / ${maxHP() / 2} hearts  ·  ⛁ ${S.coins}`, title: `${S.mayor ? '🎖 Mayor' : 'Wanderer'} · ${(S.settlers || []).length} settler${(S.settlers || []).length === 1 ? '' : 's'} at home`,
     attack: `${Math.round(w.dmg * 10) / 10}`, attackParts: `1 base${it?.weapon ? ` + ${it.weapon} ${it.name}` : ''}${S.str ? ` + ${S.str} strength` : ''}${st?.ench?.dmg ? ` + ${st.ench.dmg} rune` : ''}${S.buffs.might > 0 ? ' × 1.5 might' : ''}`,
-    speed: `${(1 / w.cd).toFixed(1)} swings/s`, reach: `${w.reach} blocks`, knock: `${(w.kb || 1).toFixed(1)}×`,
+    speed: `${(1 / (w.cd * (dualWield() ? 0.8 : 1))).toFixed(1)} swings/s${dualWield() ? ' (dual)' : ''}`,
+    combo: comboOf(w).map(m => m.name).join(' → '), comboParts: `finisher ×${comboOf(w).at(-1).dmg} damage · ${{ dagger: 'quick', sword: 'balanced', spear: 'long reach', axe: 'wide cleave', hammer: 'ground slam', fist: 'quick', tool: 'single' }[comboKind(w)]}`, reach: `${w.reach} blocks`, knock: `${(w.kb || 1).toFixed(1)}×`,
     defence: `${ap}`, defenceParts: `${ap - S.defBonus} armor${S.defBonus ? ` + ${S.defBonus} ironskin` : ''}`, taken: `${Math.round(taken * 100)}% of incoming damage`,
     move: `${(speed * tired()).toFixed(1)} blocks/s`, energy: `${Math.ceil(S.energy) / 2} / 10${S.energy < 4 ? ' (tired)' : ''}`, mining: bestPick ? `${bestPick.name} (tier ${bestPick.tier})` : 'Bare hands',
   };
+}
+function offClick() {
+  const c = S.cursor, cur = S.off;
+  if (c && IT[c.id]?.kind !== 'sword') { toast('Only swords and daggers go in your off hand'); sfx('deny'); return; }
+  if (c) { S.off = { ...c, n: 1 }; c.n--; S.cursor = c.n > 0 ? c : cur; if (c.n > 0 && cur) addStack(cur); sfx('craft'); }
+  else if (cur) { S.cursor = cur; S.off = null; }
+  drawHotbar(); drawMenu();
 }
 function accClick(i) {
   const c = S.cursor, cur = S.acc[i];
@@ -1677,6 +1685,8 @@ function drawStats(g) {
   slot(268, 214, 58, S.slots[S.sel], 'Main hand', () => slotClick(S.sel), S.slots[S.sel] ? null : `Main hand (hotbar slot ${S.sel + 1})`);
   slot(268, 90, 58, S.acc[0], 'Accessory', () => accClick(0), S.acc[0] ? null : 'Accessory slot: rings, amulets, charms');
   slot(268, 338, 58, S.acc[1], 'Accessory', () => accClick(1), S.acc[1] ? null : 'Accessory slot: rings, amulets, charms');
+  slot(268, 276, 58, S.off, 'Off hand', () => offClick(), S.off ? stackName(S.off) + (dualWield() ? ' · dual wielding: swings alternate, 20% faster' : ' · not used with a two-handed weapon') : 'Off hand: a sword or dagger to dual wield with a sword');
+  if (S.off && !dualWield()) { g.fillStyle = 'rgba(10,12,20,.6)'; g.fillRect(268, 276, 58, 58); }
   g.fillStyle = '#7a8597'; g.font = '11px system-ui'; g.fillText('Armor', 30, 86); g.fillText('Hand', 270, 210); g.fillText('Accessories', 268, 86);
   // backpack + hotbar so you can equip from here
   g.fillStyle = '#9fb0c8'; g.font = '600 14px system-ui'; g.fillText('Backpack', 350, 86);
@@ -1687,7 +1697,7 @@ function drawStats(g) {
   // stats
   const c = charStats(), X = 660;
   g.fillStyle = '#ffd27a'; g.font = '600 15px system-ui'; g.fillText('Stats', X, 86);
-  const rows = [['Title', c.title], ['Health', c.health], ['Energy', c.energy], ['Attack', c.attack, c.attackParts], ['Attack speed', c.speed], ['Reach', c.reach], ['Knockback', c.knock], ['Defence', c.defence, c.defenceParts], ['Damage taken', c.taken], ['Move speed', c.move], ['Mining', c.mining]];
+  const rows = [['Title', c.title], ['Health', c.health], ['Energy', c.energy], ['Attack', c.attack, c.attackParts], ['Attack speed', c.speed], ['Combo', c.combo, c.comboParts], ['Reach', c.reach], ['Knockback', c.knock], ['Defence', c.defence, c.defenceParts], ['Damage taken', c.taken], ['Move speed', c.move], ['Mining', c.mining]];
   let y = 112; for (const [k, v, sub] of rows) { g.fillStyle = '#9fb0c8'; g.font = '13px system-ui'; g.fillText(k, X, y); g.fillStyle = '#fff'; g.font = '600 16px system-ui'; g.fillText(v, X + 110, y); if (sub) { g.fillStyle = '#7a8597'; g.font = '11px system-ui'; g.fillText(sub, X + 110, y + 14); y += 14; } y += 26; }
   g.fillStyle = '#ffd27a'; g.font = '600 15px system-ui'; g.fillText('Upgrades & buffs', X, y + 8);
   g.fillStyle = '#fff'; g.font = '13px system-ui'; g.fillText(`Strength +${S.str}/5 · Ironskin +${S.defBonus}/10 · Hearts ${maxHP() / 2}`, X, y + 30);
@@ -1755,6 +1765,7 @@ const ACHIEVEMENTS = [
   ['festival', '🎃', 'Prize Grower', 'Win first prize at the Harvest Festival', () => (S.rec.festWins || 0) > 0],
   ['chef', '👩‍🍳', 'Home Cook', 'Cook 15 different dishes', () => Object.keys(S.rec.cooked || {}).length >= 15],
   ['bees', '🐝', 'Beekeeper', 'Collect 10 Honey', () => (S.rec.honey || 0) >= 10],
+  ['sweep', '⚔', 'Crowd Control', 'Hit 3 foes with one swing', () => (S.rec.multiHits || 0) >= 3],
 ];
 function checkAchievements() { if (S.creative) return; S.ach = S.ach || {}; for (const [k, ic, name, , f] of ACHIEVEMENTS) if (!S.ach[k] && f()) { S.ach[k] = S.rec.days + 1; toast(`🏆 Achievement unlocked: ${ic} ${name}!`); sfx('craft'); break; } }
 function checkGoals() { checkAchievements(); if (S.creative) return; for (const [k, t, f] of GOALS) if (!S.goalsDone[k] && f()) { S.goalsDone[k] = 1; toast(`Goal complete: ${t.split(':')[0]}!`); sfx('craft'); break; } }
@@ -2111,6 +2122,12 @@ function sfx(type) {
     for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; const e = i / d.length; d[i] = last * (e < 0.04 ? e / 0.04 : Math.pow(1 - e, 1.6)) * (1 + 0.6 * Math.sin(i / 900)); }
     const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; s.connect(f); f.connect(g); g.gain.value = 1.6; s.start(t); return;
   }
+  if (type === 'whoosh' || type === 'whooshBig') {
+    const big = type === 'whooshBig', len = big ? 0.26 : 0.16, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const e = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(e * Math.PI); }
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(big ? 300 : 700, t); f.frequency.exponentialRampToValueAtTime(big ? 1200 : 2600, t + len);
+    s.connect(f); f.connect(g); g.gain.value = big ? 0.3 : 0.2; s.start(t); return;
+  }
   if (type === 'break' || type === 'hit') {
     const len = type === 'hit' ? 0.05 : 0.14, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -2154,7 +2171,7 @@ function physics(dt, move, jump, flyUp) {
   P.inWater = feet === WATER || chest === WATER;
   if ((move.sprint && (move.x || move.z)) || (P.inWater && (move.x || move.z))) spend(dt * (move.sprint ? 0.04 : 0.02));
   if (S.energy <= 0) move.sprint = false;
-  const slow = tired() * (S.slowT > 0 && !S.fly ? 0.45 : 1) * (S.buffs.haste > 0 ? 1.4 : 1) * (1 + accBonus('spd'));
+  const slow = tired() * swingSlow * (S.slowT > 0 && !S.fly ? 0.45 : 1) * (S.buffs.haste > 0 ? 1.4 : 1) * (1 + accBonus('spd'));
   const speed = (S.fly ? 10 : P.inWater ? 2.6 : move.sneak ? 1.9 : move.sprint ? 5.8 : 4.3) * slow;
   let dx = (move.x * speed + P.kb.x) * dt, dz = (move.z * speed + P.kb.z) * dt;
   if (move.sneak && P.onGround && !P.inWater) { if (!supported(P.pos.x + dx, P.pos.z)) dx = 0; if (!supported(P.pos.x + dx, P.pos.z + dz)) dz = 0; } // sneaking never walks off a ledge
@@ -2442,7 +2459,7 @@ function saveGame() {
   try { setTimeout(syncWrite, 0);
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, storage: S.storage, hives: S.hives, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, off: S.off, storage: S.storage, hives: S.hives, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2458,7 +2475,7 @@ function loadGame(json) {
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
   S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.hives = s.hives || {}; S.festivals = s.festivals || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
   S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.gates = s.gates || []; S.gatesKnown = s.gatesKnown || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
-  S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null);
+  S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null); S.off = s.off && IT[s.off.id]?.kind === 'sword' ? s.off : null;
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
   S.maxHp = s.maxHp || 12; S.hp = Math.min(s.hp ?? S.maxHp, S.maxHp); S.peaceful = !!s.peaceful;
   S.armor = Object.assign({ head: null, chest: null, legs: null, arms: null }, s.armor || {}); if ('feet' in S.armor) { S.armor.arms = S.armor.feet; delete S.armor.feet; } for (const k in S.armor) if (S.armor[k] && !IT[S.armor[k]]?.armor) S.armor[k] = null; S.time = s.time ?? 0.08; S.creative = !!s.creative; S.rd = s.rd || (TOUCH ? 4 : 5); S.can = s.can || 0;
@@ -3911,11 +3928,138 @@ function inMob(p, pad = 0.15) { for (const m of mobs) { if (m.underT > 0) contin
 function weaponStats() {
   const id = selId(), it = id != null && countOf(id) > 0 ? IT[id] : null;
   const ench = S.slots[S.sel]?.ench || {}, mul = S.buffs.might > 0 ? 1.5 : 1;
-  if (it?.weapon) return { dmg: (1 + it.weapon + S.str + accBonus('dmg') + (ench.dmg || 0)) * mul, cd: it.cd * (1 - 0.15 * (ench.spd || 0)), reach: it.reach, kind: it.kind, blade: it.blade, kb: it.kb || 1, size: it.size };
+  if (it?.weapon) return { id, dmg: (1 + it.weapon + S.str + accBonus('dmg') + (ench.dmg || 0)) * mul, cd: it.cd * (1 - 0.15 * (ench.spd || 0)), reach: it.reach, kind: it.kind, blade: it.blade, kb: it.kb || 1, size: it.size };
   if (it?.tool) return { dmg: (1.5 + S.str + accBonus('dmg')) * mul, cd: 0.55, reach: 3, kind: 'tool' };
   return { dmg: (1 + S.str + accBonus('dmg')) * mul, cd: 0.4, reach: 2.8, kind: 'fist' };
 }
 let atkCd = 0, swingAnim = 0;
+// =====================================================================
+// melee combat: per-weapon combos with wind-up, swing arcs that hit every foe in them,
+// dual wielding, feints, hold-to-attack and slower movement mid-swing
+// =====================================================================
+const COMBOS = {
+  dagger: [{ name: 'Slash', a: 'sweepR', arc: 80, dmg: 1, max: 2, wu: 0.05 }, { name: 'Slash', a: 'sweepL', arc: 80, dmg: 1, max: 2, wu: 0.05 }, { name: 'Stab', a: 'thrust', arc: 30, dmg: 1.7, max: 1, wu: 0.08, cd: 1.2, reach: 1.1 }],
+  sword: [{ name: 'Slash', a: 'sweepR', arc: 120, dmg: 1, max: 3, wu: 0.1 }, { name: 'Backslash', a: 'sweepL', arc: 120, dmg: 1, max: 3, wu: 0.1 }, { name: 'Overhead', a: 'overhead', arc: 45, dmg: 1.6, max: 2, wu: 0.16, cd: 1.25, kb: 1.6 }],
+  spear: [{ name: 'Thrust', a: 'thrust', arc: 22, dmg: 1, max: 3, wu: 0.1, line: true }, { name: 'Thrust', a: 'thrust', arc: 22, dmg: 1.1, max: 3, wu: 0.1, line: true }, { name: 'Sweep', a: 'sweepR', arc: 170, dmg: 1.2, max: 4, wu: 0.14, reach: 0.7, kb: 1.8 }],
+  axe: [{ name: 'Chop', a: 'overhead', arc: 60, dmg: 1, max: 2, wu: 0.18 }, { name: 'Hack', a: 'sweepL', arc: 100, dmg: 1.1, max: 3, wu: 0.16 }, { name: 'Cleave', a: 'cleave', arc: 210, dmg: 1.7, max: 5, wu: 0.24, cd: 1.3, kb: 1.4 }],
+  hammer: [{ name: 'Smash', a: 'overhead', arc: 70, dmg: 1, max: 2, wu: 0.22 }, { name: 'Ground Slam', a: 'slam', arc: 360, dmg: 1.5, max: 6, wu: 0.3, cd: 1.35, reach: 0.9, kb: 2 }],
+  fist: [{ name: 'Jab', a: 'jab', arc: 50, dmg: 1, max: 1, wu: 0.03 }, { name: 'Jab', a: 'jab', arc: 50, dmg: 1, max: 1, wu: 0.03 }, { name: 'Hook', a: 'jab', arc: 60, dmg: 1.5, max: 1, wu: 0.06, cd: 1.3 }],
+  tool: [{ name: 'Swing', a: 'jab', arc: 60, dmg: 1, max: 1, wu: 0.05 }],
+};
+const SWING_SLOW = { dagger: 0.92, sword: 0.75, spear: 0.7, axe: 0.55, hammer: 0.5, fist: 0.9, tool: 0.85 };
+const comboKind = w => w.kind === 'sword' && w.id === DAGGER ? 'dagger' : COMBOS[w.kind] ? w.kind : 'fist';
+const comboOf = w => COMBOS[comboKind(w)];
+const dualWield = () => !!S.off && IT[selId()]?.kind === 'sword' && countOf(selId()) > 0;
+function offStats() { const it = IT[S.off.id], e = S.off.ench || {}, mul = S.buffs.might > 0 ? 1.5 : 1; return { id: S.off.id, dmg: (1 + it.weapon + S.str + accBonus('dmg') + (e.dmg || 0)) * mul, cd: it.cd * (1 - 0.15 * (e.spd || 0)), reach: it.reach, kind: 'sword', blade: it.blade, kb: 1 }; }
+// creatures a swing may hit without being aimed at: hostiles, and anything already fighting you
+const isFoe = m => !m.T.villager && !m.pet && !(m.underT > 0) && ((!m.T.passive && !m.T.wild && (!m.T.neutral || m.state === 'chase')) || m.provoked > 0 || m.state === 'chase');
+function swingTargets(o, d, w, mv, prim) {
+  const fx = d.x, fz = d.z, fl = Math.hypot(fx, fz) || 1, R = w.reach * (mv.reach || 1), cosA = Math.cos(mv.arc / 2 * Math.PI / 180), out = [];
+  for (const m of mobs) {
+    if (m === prim || !isFoe(m)) continue;
+    const vx = m.pos.x - o.x, vz = m.pos.z - o.z, dist = Math.hypot(vx, vz), rr = R + m.T.w / 2;
+    if (dist > rr || o.y < m.pos.y - 1.2 || o.y > m.pos.y + m.T.h + 1.6) continue;
+    const c = (vx * fx + vz * fz) / (fl * (dist || 1));
+    if (mv.line ? c > 0 && Math.abs(vx * fz - vz * fx) / fl < m.T.w / 2 + 0.45 : (mv.arc >= 360 || c >= cosA || dist < 0.8)) out.push([dist, m]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  return (prim ? [prim] : []).concat(out.map(e => e[1])).slice(0, mv.max);
+}
+let lastComboKind = null, combatClock = 0, SW = null, comboStep = 0, comboT = -9, swingSide = 0, strikes = 0;
+function startSwing(o, d, prim) {
+  const dual = dualWield(), side = dual ? swingSide : 0, w = side ? offStats() : weaponStats(), C = comboOf(w), now = combatClock;
+  comboStep = now - comboT < 0.75 && lastComboKind === comboKind(w) ? (comboStep + 1) % C.length : 0; lastComboKind = comboKind(w);
+  const mv = C[comboStep], tot = w.cd * (mv.cd || 1) * (dual ? 0.8 : 1) / tired();
+  SW = { w, mv, side, t: 0, wu: Math.min(mv.wu, tot * 0.5), tot, o: o.clone(), d: d.clone(), prim, struck: false, finisher: C.length > 1 && comboStep === C.length - 1 };
+  atkCd = tot; swingAnim = 1; if (dual) swingSide = 1 - swingSide; spend(0.08); sfx(mv.dmg > 1.3 || w.kind === 'hammer' || w.kind === 'axe' ? 'whooshBig' : 'whoosh');
+}
+function strike() {
+  const { w, mv, o, d } = SW; SW.struck = true;
+  let prim = SW.prim && mobs.includes(SW.prim) && SW.prim.pos.distanceTo(o) < w.reach * (mv.reach || 1) + 1.5 ? SW.prim : null;
+  const tg = swingTargets(o, d, w, mv, prim);
+  for (const m of tg) { if (m.T.villager) { villagerHurt(m); continue; } const dir = m.pos.clone().sub(o).setY(0).normalize(); hitMob(m, w.dmg * mv.dmg * (0.9 + Math.random() * 0.2), dir.lengthSq() ? dir : d.clone().setY(0).normalize(), (w.kb || 1) * (mv.kb || 1)); }
+  if (tg.length) { comboHud.hit = 0.25; strikes++; if (tg.length > 1) S.rec.multiHits = Math.max(S.rec.multiHits || 0, tg.length); if (SW.finisher) spawnBits(tg[0].pos, '#ffe08a', 10, tg[0].T.h * 0.7); }
+  showTrail(SW);
+  comboT = combatClock + (SW.tot - SW.t);
+}
+// swing poses for the held weapon: [rotX, rotY, rotZ, x, y, z]; wind-up pose, then strike end pose
+const REST = [0.5, 0.3, -0.2, 0, 0, 0];
+const POSES = {
+  sweepR: [[-0.05, -1.15, -0.5, 0.18, 0.05, 0.05], [-0.15, 1.25, 0.45, -0.42, 0, -0.12]],
+  sweepL: [[-0.05, 1.15, 0.5, -0.32, 0.05, 0.05], [-0.15, -1.25, -0.45, 0.28, 0, -0.12]],
+  overhead: [[1.75, 0.1, 0, 0, 0.22, 0.12], [-0.95, 0.1, 0, -0.08, -0.16, -0.22]],
+  thrust: [[0.05, 0.15, 0, 0.02, -0.03, 0.22], [0, 0.05, 0, -0.08, 0, -0.5]],
+  cleave: [[0.2, -1.6, -0.8, 0.3, 0.1, 0.1], [-0.25, 1.7, 0.7, -0.5, -0.02, -0.1]],
+  slam: [[2.1, 0, 0, 0, 0.32, 0.22], [-1.15, 0, 0, -0.1, -0.28, -0.18]],
+  jab: [[0.5, 0.3, -0.2, 0, 0, 0.1], [0.2, 0.1, -0.2, -0.05, 0.02, -0.25]],
+};
+const ease = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+function swingPose(a, t, wu, tot) {
+  const [A, Bp] = POSES[a], st = Math.min(0.09, tot * 0.25), lerp = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
+  if (t < wu) return lerp(REST, A, ease(t / wu));
+  if (t < wu + st) return lerp(A, Bp, ease((t - wu) / st));
+  return lerp(Bp, REST, ease(Math.min(1, (t - wu - st) / Math.max(0.05, tot - wu - st))));
+}
+function setPose(model, q, mirror) { model.rotation.set(q[0], mirror ? -q[1] : q[1], mirror ? -q[2] : q[2]); model.position.set(mirror ? -q[3] : q[3], q[4], q[5]); }
+// a fading arc that shows where a swing reached
+const trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, fog: false });
+let trail = null, trailT = 0, trailDur = 0.22;
+function showTrail(sw) {
+  const { mv, w, o, d } = sw; if (mv.a === 'jab' || mv.a === 'thrust') return;
+  if (trail) { scene.remove(trail); trail.geometry.dispose(); }
+  const R = Math.min(w.reach * (mv.reach || 1), 4.5), yaw = Math.atan2(-d.x, -d.z), arc = Math.min(mv.arc, 359) * Math.PI / 180;
+  let geo;
+  if (mv.a === 'overhead') { geo = new THREE.RingGeometry(R * 0.55, R * 0.95, 20, 1, -0.6, 1.7); trail = new THREE.Mesh(geo, trailMat); trail.position.set(o.x, o.y - 0.5, o.z); trail.rotation.set(0, yaw + Math.PI / 2, 0, 'YXZ'); }
+  else { const inner = mv.a === 'slam' ? 0.4 : R * 0.45; geo = new THREE.RingGeometry(inner, R, 32, 1, Math.PI / 2 - arc / 2, arc); trail = new THREE.Mesh(geo, trailMat); trail.position.set(o.x, mv.a === 'slam' ? P.pos.y + 0.1 : o.y - 0.35, o.z); trail.rotation.set(-Math.PI / 2, 0, yaw, 'YXZ'); trail.rotation.order = 'YXZ'; trail.rotation.set(-Math.PI / 2, yaw, 0); }
+  trailMat.color.set(sw.finisher ? '#ffd27a' : w.kind === 'fist' ? '#ffffff' : (IT[w.id]?.swordCol || '#ffffff'));
+  trail.renderOrder = 5; scene.add(trail); trailT = trailDur = mv.a === 'slam' ? 0.4 : 0.26;
+}
+// combo pips under the crosshair
+const comboHud = { el: null, hit: 0 };
+function updateComboHud(dt, xr) {
+  if (!comboHud.el) { const e = document.createElement('div'); e.id = 'comboHud'; e.style.cssText = 'position:absolute;left:50%;top:calc(50% + 18px);transform:translateX(-50%);display:flex;gap:5px;pointer-events:none;transition:opacity .2s'; $('hud').appendChild(e); comboHud.el = e; }
+  comboHud.hit = Math.max(0, comboHud.hit - dt);
+  const w = weaponStats(), C = comboOf(w), now = combatClock, live = (SW || now - comboT < 0.75) && C.length > 1;
+  const on = !xr && !S.menuOpen && live, cur = SW ? comboStep : -1;
+  comboHud.el.style.opacity = on ? 1 : 0;
+  if (on) comboHud.el.innerHTML = C.map((m, i) => `<span style="width:${i === C.length - 1 ? 10 : 7}px;height:${i === C.length - 1 ? 10 : 7}px;border-radius:50%;background:${i <= (SW ? cur : comboStep) ? (comboHud.hit > 0 ? '#ffd27a' : '#fff') : 'rgba(255,255,255,.25)'};box-shadow:0 0 3px #000;align-self:center"></span>`).join('');
+}
+let swingSlow = 1;
+function meleeFrame(dt, xr, o, d, wantBreak, triggerHeld) {
+  combatClock += dt;
+  if (trail) { trailT -= dt; trailMat.opacity = Math.max(0, trailT / trailDur) * 0.55; if (trailT <= 0) { scene.remove(trail); trail.geometry.dispose(); trail = null; } }
+  updateComboHud(dt, xr);
+  swingSlow = 1;
+  if (SW) {
+    SW.t += dt; swingSlow = SWING_SLOW[comboKind(SW.w)] || 1;
+    // feint: right-click during the wind-up cancels the swing
+    if (!SW.struck && triggerHeld && SW.t < SW.wu) { SW = null; atkCd = 0.15; comboT = -9; toast('Feint'); return true; }
+    if (!SW.struck && SW.t >= SW.wu) { SW.d.copy(d); SW.o.copy(o); strike(); }
+    if (SW && SW.t >= SW.tot) SW = null;
+    return true;
+  }
+  if (!wantBreak || atkCd > 0 || xr) return false;
+  // swing when aiming at a creature, or when a foe is inside the swing arc (no exact aim needed)
+  const w = weaponStats(), mv = comboOf(w)[0], hit = rayMob(o, d, w.reach * (mv.reach || 1));
+  if (hit?.m.T.villager) { attack(hit.m, d); return true; }
+  const prim = hit && !hit.m.pet ? hit.m : null;
+  if (!prim && !swingTargets(o, d, w, mv, null).length) return false;
+  startSwing(o, d, prim); return true;
+}
+// VR: your own swing is the attack; chained hits build the combo and wide swings cleave
+const vrCd = [0, 0];
+function vrStrike(m, dir, side) {
+  if (m.T.villager) { attack(m, dir); return; }
+  if (vrCd[side] > 0 || m.pet) return;
+  const w = side ? offStats() : weaponStats(), C = comboOf(w), now = combatClock;
+  comboStep = now - comboT < 1.1 ? (comboStep + 1) % C.length : 0; comboT = now;
+  const mv = C[comboStep], fin = C.length > 1 && comboStep === C.length - 1;
+  vrCd[side] = w.cd * (mv.cd || 1) * (dualWield() ? 0.8 : 1) / tired() * 0.85; spend(0.08);
+  const extra = mobs.filter(q => q !== m && isFoe(q) && q.pos.distanceTo(m.pos) < 1.6).slice(0, mv.max - 1);
+  for (const t of [m, ...extra]) hitMob(t, w.dmg * mv.dmg * (0.9 + Math.random() * 0.2), dir.clone().setY(0).normalize(), (w.kb || 1) * (mv.kb || 1));
+  if (fin) spawnBits(m.pos, '#ffe08a', 10, m.T.h * 0.7);
+  for (const src of [hands.right, hands.left]) { const gp = src?.userData?.gamepad; if (gp?.hapticActuators?.[0]) gp.hapticActuators[0].pulse(fin ? 0.9 : 0.5, fin ? 90 : 40); }
+}
 function hitMob(m, dmg, dir, kb = 1) {
   if (m.T.villager) { villagerHurt(m); return; }
   if (m.pet) { toast(`That's ${m.pet.name}, your ${m.type}!`); return; }
@@ -3932,7 +4076,7 @@ function hitMob(m, dmg, dir, kb = 1) {
   }
 }
 function attack(m, dirV) {
-  if (m.T.villager) { if (atkCd > 0) return false; atkCd = 0.6; swingAnim = 1; villagerHurt(m); return true; } const w = weaponStats(); if (atkCd > 0) return false; atkCd = w.cd / tired(); spend(0.08); swingAnim = 1; const dir = dirV.clone().setY(0).normalize(); hitMob(m, w.dmg * (0.9 + Math.random() * 0.2), dir, w.kb || 1); return true; }
+  if (m.T.villager) { if (atkCd > 0 && !SW) return false; atkCd = 0.6; swingAnim = 1; villagerHurt(m); return true; } const w = weaponStats(); if (atkCd > 0) return false; atkCd = w.cd / tired(); spend(0.08); swingAnim = 1; const dir = dirV.clone().setY(0).normalize(); hitMob(m, w.dmg * (0.9 + Math.random() * 0.2), dir, w.kb || 1); return true; }
 function hurtPlayer(amount, dir, src) {
   if (S.creative || amount <= 0) return;
   const dmg = (src === 'fall' ? amount : amount * (1 - armorReduction())) * (S.buffs.stone > 0 ? 0.5 : 1);
@@ -4003,7 +4147,8 @@ function buildWeaponModel(id) {
   else if (it.kind === 'bow') { for (let i = -3; i <= 3; i++) { const a = i * 0.22; bx(g, 0.03, 0.12, 0.03, 0, Math.sin(a) * 0.36, -0.12 + Math.cos(a) * 0.12 - 0.12, wood).rotation.x = -a; } bx(g, 0.006, 0.82, 0.006, 0, 0, 0.02, '#eee'); }
   return g;
 }
-let heldModelId = null, heldModel = null;
+let heldModelId = null, heldModel = null, offModelId = null, offModel = null;
+const lPrev = new THREE.Vector3(), lVel = new THREE.Vector3(); let lPrevOk = false;
 const viewModel = new THREE.Group(); camera.add(viewModel); viewModel.position.set(0.36, -0.36, -0.62); viewModel.scale.setScalar(0.7);
 function updateWeaponModel() {
   const id = selId(), want = id != null && countOf(id) > 0 && IT[id]?.kind ? id : null;
@@ -4021,9 +4166,16 @@ function combatFrame(dt, xr, o, d, wantBreak, triggerHeld) {
   updateMobs(dt, active);
   updateWeaponModel();
   if (heldModel && heldModel.parent !== (xr && hands.right ? hands.right : viewModel)) { heldModel.parent?.remove(heldModel); (xr && hands.right ? hands.right : viewModel).add(heldModel); }
+  // off-hand weapon (dual wielding)
+  const offWant = dualWield() ? S.off.id : null;
+  if (offWant !== offModelId) { if (offModel) offModel.parent?.remove(offModel); offModelId = offWant; offModel = offWant != null ? buildWeaponModel(offWant) : null; }
+  if (offModel) { const par = xr && hands.left ? hands.left : viewModel; if (offModel.parent !== par) { offModel.parent?.remove(offModel); par.add(offModel); } }
   // desktop swing animation
   swingAnim = Math.max(0, swingAnim - dt * 4); viewModel.visible = !xr;
-  if (heldModel && !xr) { const k = Math.sin(swingAnim * Math.PI); heldModel.rotation.set(0.5 - k * 1.4, 0.3, -0.2); heldModel.position.set(0, k * 0.08, -k * 0.15); if (IT[heldModelId].kind === 'bow') heldModel.rotation.set(0, Math.PI / 2 - 0.2, 0.1); }
+  vrCd[0] -= dt; vrCd[1] -= dt;
+  if (heldModel && !xr) { const k = Math.sin(swingAnim * Math.PI); heldModel.rotation.set(0.5 - k * 1.4, 0.3, -0.2); heldModel.position.set(0, k * 0.08, -k * 0.15); if (SW && SW.side === 0 && POSES[SW.mv.a] && SW.w.kind !== 'fist') setPose(heldModel, swingPose(SW.mv.a, SW.t, SW.wu, SW.tot), false); if (IT[heldModelId].kind === 'bow') heldModel.rotation.set(0, Math.PI / 2 - 0.2, 0.1); }
+  if (offModel && !xr) { offModel.position.x = -0.72; setPose(offModel, SW && SW.side === 1 ? swingPose(SW.mv.a, SW.t, SW.wu, SW.tot) : REST, true); offModel.position.x -= 0.72; }
+  else if (offModel) { offModel.rotation.set(0, 0, 0); offModel.position.set(0, 0, 0); }
   const w = weaponStats(), sel = selId();
   // bow: hold to draw, release to shoot
   if (sel === BOW && countOf(BOW) > 0) {
@@ -4038,11 +4190,18 @@ function combatFrame(dt, xr, o, d, wantBreak, triggerHeld) {
     rPrev.copy(p); rPrevOk = true;
     if (w.kind !== 'fist' && w.kind !== 'tool' && rVel.length() > 1.8 && atkCd <= 0) {
       const len = w.kind === 'spear' ? 1.4 : w.kind === 'axe' || w.kind === 'hammer' ? 0.8 : (w.blade || 0.6) + 0.2;
-      for (let t = 0.2; t <= len; t += 0.15) { rTip.copy(p).addScaledVector(d, t); const m = inMob(rTip); if (m) { attack(m, rVel.lengthSq() > 0 ? rVel.clone().add(d) : d); break; } }
+      for (let t = 0.2; t <= len; t += 0.15) { rTip.copy(p).addScaledVector(d, t); const m = inMob(rTip); if (m) { vrStrike(m, rVel.lengthSq() > 0 ? rVel.clone().add(d) : d, 0); break; } }
     }
   }
+  // VR off hand: swing the second blade with your left hand
+  if (xr && hands.left && offModel) {
+    const p = hands.left.getWorldPosition(new THREE.Vector3()), ld = new THREE.Vector3(0, 0, -1).applyQuaternion(hands.left.getWorldQuaternion(new THREE.Quaternion()));
+    if (lPrevOk) lVel.copy(p).sub(lPrev).divideScalar(Math.max(dt, 1e-3)); lPrev.copy(p); lPrevOk = true;
+    if (lVel.length() > 1.8) { const len = (IT[S.off.id].blade || 0.5) + 0.2; for (let t = 0.2; t <= len; t += 0.15) { rTip.copy(p).addScaledVector(ld, t); const m = inMob(rTip); if (m) { vrStrike(m, lVel.clone().add(ld), 1); break; } } }
+  } else lPrevOk = false;
+  // desktop / touch melee
+  if (meleeFrame(dt, xr, o, d, wantBreak, triggerHeld)) return { blockUse: !!SW, blockBreak: true };
   // aim + grip/left-click: attack a creature under the cursor/ray before mining
-  if (wantBreak) { const hit = rayMob(o, d, w.reach); if (hit) { attack(hit.m, d); return { blockUse: false, blockBreak: true }; } }
   return { blockUse: false, blockBreak: false };
 }
 
@@ -4224,7 +4383,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
