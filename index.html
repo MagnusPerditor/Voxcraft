@@ -202,6 +202,10 @@ const CROPS = [
   { name: 'Tomato', produce: 'Tomato', kind: 'bush', shape: 'round', fruit: [222, 48, 38], seed: [236, 216, 160], n: 4, r: 0.075 },
   { name: 'Cherry Tomato', produce: 'Cherry Tomatoes', kind: 'bush', shape: 'round', fruit: [232, 58, 46], seed: [236, 216, 160], n: 10, r: 0.038 },
 ];
+// growth: game days from seed to harvest on watered farmland in spring (dry farmland is 4x slower; summer is faster, autumn slower, winter much slower)
+const CROP_DAYS = [4, 14, 10, 10, 5, 5, 5, 5, 11, 11];
+// which seasons each crop can be planted in (0 spring, 1 summer, 2 autumn, 3 winter); crops already in the ground keep growing
+const CROP_SEASONS = [[0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1]];
 const isCrop = id => id >= CROP0 && id < CROP0 + 40;
 const cropOf = id => (id - CROP0) >> 2, stageOf = id => (id - CROP0) & 3, cropId = (c, s) => CROP0 + c * 4 + s;
 const isDoor = id => id >= 30 && id < 38;
@@ -274,7 +278,7 @@ item(STICK, 'Stick'); item(COAL, 'Coal'); item(RAW_IRON, 'Raw Iron'); item(IRON,
 item(WOOD_PICK, 'Wooden Pickaxe', { tool: 'pick', mult: 2, tier: 1 }); item(STONE_PICK, 'Stone Pickaxe', { tool: 'pick', mult: 4, tier: 2 });
 item(IRON_PICK, 'Iron Pickaxe', { tool: 'pick', mult: 6, tier: 3 }); item(SILVER_PICK, 'Silver Pickaxe', { tool: 'pick', mult: 7.5, tier: 4 }); item(DIAMOND_PICK, 'Diamond Pickaxe', { tool: 'pick', mult: 10, tier: 5 }); item(ULTIMA_PICK, 'Ultima Pickaxe', { tool: 'pick', mult: 14, tier: 6 }); item(AXE, 'Stone Axe', { tool: 'axe', mult: 4 });
 item(BLUEPRINT, 'Cabin Blueprint'); item(DOOR, 'Door'); item(HOE, 'Hoe', { tool: 'hoe', mult: 1 }); item(SHOVEL, 'Shovel', { tool: 'shovel', mult: 4 }); item(CAN, 'Watering Can');
-CROPS.forEach((c, i) => { item(SEED0 + i, c.name + ' Seeds', { crop: i }); item(PRODUCE0 + i, c.produce, { crop: i }); });
+CROPS.forEach((c, i) => { item(SEED0 + i, c.name + ' Seeds', { crop: i, desc: `Ready in ${CROP_DAYS[i]} days on watered farmland · plant in ${CROP_SEASONS[i].map(k => ['Spring', 'Summer', 'Autumn', 'Winter'][k]).join(' or ')}` }); item(PRODUCE0 + i, c.produce, { crop: i }); });
 // eating raw produce
 [[1, 2], [2, 2], [3, 1], [4, 3], [5, 1, { buff: 'haste', t: 10 }], [6, 1, { buff: 'haste', t: 20 }], [7, 0, { buff: 'might', t: 30, hurt: 2 }], [8, 3], [9, 2]].forEach(([i, f, e]) => Object.assign(IT[PRODUCE0 + i], { food: f, ...(e ? { eat: e, desc: e.hurt ? 'Dangerously hot: costs a heart, 1.5x damage for 30s' : `Spicy: +40% speed for ${e.t}s` } : {}) }));
 item(RAW_COPPER, 'Raw Copper'); item(RAW_GOLD, 'Raw Gold'); item(COPPER, 'Copper Ingot'); item(GOLD, 'Gold Ingot');
@@ -2089,7 +2093,7 @@ function tickFarm(dt) {
     const [x, y, z] = k.split(',').map(Number), id = getBlock(x, y, z);
     if (!ticks(id)) { ticking.delete(k); continue; }
     if (isCrop(id)) {
-      const below = getBlock(x, y - 1, z), chance = (below === WET_FARMLAND ? 1 / 400 : below === FARMLAND ? 1 / 1500 : 0) * SEASONS[seasonOf()][2];
+      const below = getBlock(x, y - 1, z), stageChance = 3 / (CROP_DAYS[cropOf(id)] * (DAY_SECS + NIGHT_SECS)), chance = (below === WET_FARMLAND ? stageChance : below === FARMLAND ? stageChance / 4 : 0) * SEASONS[seasonOf()][2];
       if (Math.random() < chance) setBlock(x, y, z, cropId(cropOf(id), stageOf(id) + 1));
     } else if (id === SAPLING) {
       const below = getBlock(x, y - 1, z); if ((below === GRASS || below === DIRT || below === LUSH_GRASS) && Math.random() < 1 / 150) growTree(x, y, z);
@@ -2132,6 +2136,7 @@ function useAt(hit) {
     return;
   }
   if (sel >= SEED0 && sel < SEED0 + 10) {
+    if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR && !S.creative && !CROP_SEASONS[sel - SEED0].includes(seasonOf())) { toast(`${CROPS[sel - SEED0].name} can only be planted in ${CROP_SEASONS[sel - SEED0].map(i => SEASONS[i][0]).join(' and ')}. It's ${SEASONS[seasonOf()][0]} now.`); sfx('deny'); return; }
     if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR) { takeItem(sel); setBlock(hit.x, hit.y + 1, hit.z, cropId(sel - SEED0, 0)); S.rec.planted++; sfx('place'); }
     else toast('Plant seeds on farmland (till grass or dirt with a hoe)');
     return;
