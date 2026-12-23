@@ -139,7 +139,7 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 const TOUCH = !!window.MG_TOUCH || /[?&]touch=1/.test(location.search) || (('ontouchstart' in window) && matchMedia('(pointer: coarse)').matches);
 if (TOUCH) document.body.classList.add('touchmode');
-const T_IN = { f: 0, r: 0, sprint: false, jump: false, sneak: false, down: false, use: false, reset() { this.f = this.r = 0; this.sprint = this.jump = this.down = false; mouseBreak = false; mouseUse = false; } };
+const T_IN = { f: 0, r: 0, sprint: false, jump: false, sneak: false, down: false, use: false, reset() { this.f = this.r = 0; this.sprint = this.jump = this.down = false; mouseBreak = false; mouseUse = false; this.onReset && this.onReset(); } };
 
 // =====================================================================
 // constants & helpers
@@ -2442,9 +2442,10 @@ if (TOUCH) {
   const buzz = () => navigator.vibrate?.(8);
   const look = $('tLook'), stick = $('tStick'), knob = $('tKnob'), ptrs = new Map(), R = 56;
   look.addEventListener('pointerdown', e => {
-    e.preventDefault(); audio(); look.setPointerCapture(e.pointerId);
+    e.preventDefault(); audio(); try { look.setPointerCapture(e.pointerId); } catch (err) {}
     const p = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), moved: 0, kind: e.clientX < innerWidth * 0.42 ? 'stick' : 'look' };
-    if (p.kind === 'stick') { if ([...ptrs.values()].some(q => q.kind === 'stick')) p.kind = 'look'; else { stick.style.display = 'block'; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; knob.style.transform = ''; } }
+    // a new touch on the left always becomes the joystick, replacing any old one whose release was never reported
+    if (p.kind === 'stick') { for (const [id, q] of ptrs) if (q.kind === 'stick') ptrs.delete(id); T_IN.f = T_IN.r = 0; T_IN.sprint = false; stick.style.display = 'block'; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; knob.style.transform = ''; }
     if (p.kind === 'look') p.hold = setTimeout(() => { if (p.moved < 14) { p.mining = true; mouseBreak = true; buzz(); } }, 320);
     ptrs.set(e.pointerId, p);
   });
@@ -2462,8 +2463,12 @@ if (TOUCH) {
     clearTimeout(p.hold); if (p.mining) mouseBreak = false;
     else if (performance.now() - p.t0 < 260 && p.moved < 14) T_IN.use = true; // tap = use / place / eat
   };
-  look.addEventListener('pointerup', end); look.addEventListener('pointercancel', end);
-  const hold = (id, on, off) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); audio(); buzz(); el.classList.add('on'); on(); }); const up = e => { el.classList.remove('on'); off && off(); touchUI(); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
+  look.addEventListener('pointerup', end); look.addEventListener('pointercancel', end); look.addEventListener('lostpointercapture', end);
+  // forget every touch when the controls hide (menus, pause, leaving the app), so nothing is left stuck down
+  const clearTouches = () => { for (const p of ptrs.values()) clearTimeout(p.hold); ptrs.clear(); stick.style.display = 'none'; knob.style.transform = ''; T_IN.f = T_IN.r = 0; T_IN.sprint = false; document.querySelectorAll('#touch .tb.on').forEach(el => el.id !== 'tSneak' && el.id !== 'tFly' && el.classList.remove('on')); };
+  T_IN.onReset = clearTouches;
+  window.addEventListener('blur', () => T_IN.reset()); document.addEventListener('visibilitychange', () => { if (document.hidden) T_IN.reset(); });
+  const hold = (id, on, off) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (err) {} audio(); buzz(); el.classList.add('on'); on(); }); const up = e => { el.classList.remove('on'); off && off(); touchUI(); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); };
   hold('tJump', () => T_IN.jump = true, () => T_IN.jump = false);
   hold('tMine', () => mouseBreak = true, () => mouseBreak = false);
   hold('tUse', () => { T_IN.use = true; mouseUse = true; useRepeat = 0.35; }, () => mouseUse = false);
@@ -3918,7 +3923,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
