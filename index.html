@@ -1583,7 +1583,7 @@ const ACHIEVEMENTS = [
   ['villages5', '🏘', 'Wanderer', 'Discover 5 settlements', () => (S.rec.villages || []).length >= 5],
   ['bestiary', '📖', 'Naturalist', 'Spot 25 different creatures', () => Object.keys(S.rec.seen || {}).length >= 25],
   ['gourmet', '🍲', 'Gourmet', 'Eat 12 different foods', () => Object.keys(S.rec.foods || {}).length >= 12],
-  ['year', '📅', 'Four Seasons', 'Live through a whole year (28 days)', () => (S.rec.days || 0) >= 28],
+  ['year', '📅', 'Four Seasons', 'Live through a whole year (80 days)', () => (S.rec.days || 0) >= 80],
   ['questor', '📜', 'Helping Hand', 'Complete 25 quests', () => (S.rec.quests || 0) >= 25],
   ['town', '🏡', 'Town Founder', 'Have 4 settlers at your homestead', () => (S.settlers || []).length >= 4],
   ['ultima', '💎', 'Ultimate', 'Smelt an Ultima Ingot', () => !!S.rec.got[ULTIMA]],
@@ -2089,7 +2089,7 @@ function tickFarm(dt) {
     const [x, y, z] = k.split(',').map(Number), id = getBlock(x, y, z);
     if (!ticks(id)) { ticking.delete(k); continue; }
     if (isCrop(id)) {
-      const below = getBlock(x, y - 1, z), chance = (below === WET_FARMLAND ? 1 / 30 : below === FARMLAND ? 1 / 110 : 0) * SEASONS[seasonOf()][2];
+      const below = getBlock(x, y - 1, z), chance = (below === WET_FARMLAND ? 1 / 400 : below === FARMLAND ? 1 / 1500 : 0) * SEASONS[seasonOf()][2];
       if (Math.random() < chance) setBlock(x, y, z, cropId(cropOf(id), stageOf(id) + 1));
     } else if (id === SAPLING) {
       const below = getBlock(x, y - 1, z); if ((below === GRASS || below === DIRT || below === LUSH_GRASS) && Math.random() < 1 / 150) growTree(x, y, z);
@@ -2319,9 +2319,10 @@ function updateWeather(dt, hp) {
     rainGeo.attributes.position.needsUpdate = true;
   }
 }
-// seasons: 7 days each, a 28-day year
+// seasons: 20 days each, an 80-day year
 const SEASONS = [['Spring', '🌱', 1], ['Summer', '☀️', 1.3], ['Autumn', '🍂', 0.85], ['Winter', '❄️', 0.3]];
-const seasonOf = () => Math.floor((S.rec.days || 0) / 7) % 4;
+const SEASON_DAYS = 20;
+const seasonOf = () => Math.floor((S.rec.days || 0) / SEASON_DAYS) % 4;
 const DAY = [0.47, 0.68, 0.92], NIGHT = [0.04, 0.06, 0.15], DUSK = [0.95, 0.58, 0.38];
 let skyRGB = DAY.slice(), sunLevel = 1;
 function updateSky(dt) {
@@ -3909,7 +3910,7 @@ function frame() {
   if (infoTimer > 0.25) {
     infoTimer = 0;
     const hh = Math.floor((S.time * 24 + 6) % 24), mm = Math.floor(((S.time * 24 + 6) % 1) * 60);
-    $('info').innerHTML = `${BIOME_NAMES[S.biome] || ''}${S.rain > 0.5 ? (seasonOf() === 3 ? ' · snowing' : ' · raining') : ''} · ${S.creative ? 'Creative' : 'Survival'}${S.fly ? ' · flying' : ''} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} day ${(S.rec.days || 0) % 7 + 1}${S.cold ? ' · ❄ cold' : ''}${S.storm ? ' · ⛈ storm' : ''}<br>X ${P.pos.x.toFixed(0)} Y ${P.pos.y.toFixed(0)} Z ${P.pos.z.toFixed(0)} · ${fps} fps`;
+    $('info').innerHTML = `${BIOME_NAMES[S.biome] || ''}${S.rain > 0.5 ? (seasonOf() === 3 ? ' · snowing' : ' · raining') : ''} · ${S.creative ? 'Creative' : 'Survival'}${S.fly ? ' · flying' : ''} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${SEASONS[seasonOf()][1]} ${SEASONS[seasonOf()][0]} day ${(S.rec.days || 0) % SEASON_DAYS + 1}${S.cold ? ' · ❄ cold' : ''}${S.storm ? ' · ⛈ storm' : ''}<br>X ${P.pos.x.toFixed(0)} Y ${P.pos.y.toFixed(0)} Z ${P.pos.z.toFixed(0)} · ${fps} fps`;
     if (toastText && performance.now() > toastUntil) toastText = '';
     hudTick = (hudTick + 1) % 2; if (!hudTick) { drawHotbar(); checkGoals(); }
   }
