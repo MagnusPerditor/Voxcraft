@@ -110,7 +110,7 @@
       </table></div>
     </div>
     <div class="small">
-      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="syncBtn" style="display:none">🔗 Link sync file</button><button id="newBtn">New world</button>
+      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="syncBtn" style="display:none">🔗 Link sync file</button><button id="newBtn">New world</button><button id="fxBtn">✨ Effects: Full</button>
       <input type="file" id="importFile" accept=".json,application/json,text/plain" class="hidden">
     </div>
   </div>
@@ -123,6 +123,7 @@
 <div id="updBar" class="hidden">✨ New version ready <button id="updGo">Update now</button><button class="x" id="updLater">Later</button></div>
 <div id="hud" class="hidden">
   <div id="cross"></div>
+  <div id="lowhp" style="position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(170,0,0,.6) 100%)"></div>
   <div id="info"></div>
   <canvas id="hotbar" width="504" height="170"></canvas>
 </div>
@@ -2122,6 +2123,15 @@ function sfx(type) {
     for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; const e = i / d.length; d[i] = last * (e < 0.04 ? e / 0.04 : Math.pow(1 - e, 1.6)) * (1 + 0.6 * Math.sin(i / 900)); }
     const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; s.connect(f); f.connect(g); g.gain.value = 1.6; s.start(t); return;
   }
+  if (type === 'heartbeat') {
+    for (const [dt0, f0, gv] of [[0, 75, 0.55], [0.17, 62, 0.38]]) { const o = a.createOscillator(), gg = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t + dt0); o.frequency.exponentialRampToValueAtTime(36, t + dt0 + 0.14); gg.gain.setValueAtTime(0.0001, t + dt0); gg.gain.exponentialRampToValueAtTime(gv, t + dt0 + 0.015); gg.gain.exponentialRampToValueAtTime(0.001, t + dt0 + 0.16); o.connect(gg); gg.connect(a.destination); o.start(t + dt0); o.stop(t + dt0 + 0.2); }
+    return;
+  }
+  if (type === 'growl') {
+    const o = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), f = a.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(70, t + 0.9);
+    lfo.frequency.value = 11; lg.gain.value = 22; lfo.connect(lg); lg.connect(o.frequency); f.type = 'lowpass'; f.frequency.value = 260; o.connect(f); f.connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.15); g.gain.linearRampToValueAtTime(0.12, t + 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0); o.start(t); lfo.start(t); o.stop(t + 1.05); lfo.stop(t + 1.05); return;
+  }
   if (type === 'whoosh' || type === 'whooshBig') {
     const big = type === 'whooshBig', len = big ? 0.26 : 0.16, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) { const e = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(e * Math.PI); }
@@ -2305,6 +2315,121 @@ function collectHoney(x, y, z) {
   if (n < 1) { toast(H.f === 0 ? '🐝 No bees yet. Bees move in when flowers grow within 5 blocks of the hive.' : seasonOf() === 3 ? '🐝 The bees are resting for the winter.' : `🐝 The bees are still making honey. Come back later (up to 5 jars).`); sfx('click'); return; }
   addItem(HONEY, n); if (Math.random() < 0.5) addItem(BEESWAX, 1); H.h = 0; S.rec.honey = (S.rec.honey || 0) + n; toast(`🍯 Collected ${n} Honey`); sfx('craft');
 }
+// =====================================================================
+// ambient effects: sparks, dust, slime trails, sleepy Zs, ore glints, falling leaves,
+// winter breath, splashes and ripples, fireflies, desert dust; heartbeat and stomach growl
+// =====================================================================
+const FX_LEVELS = { full: 1, low: 0.4, off: 0 };
+let fxLevel = (() => { try { return localStorage.getItem('voxcraft-fx') || (TOUCH ? 'low' : 'full'); } catch (e) { return 'full'; } })();
+const FXN = 900, fxPos = new Float32Array(FXN * 3), fxCol = new Float32Array(FXN * 3), fxA = new Float32Array(FXN), fxSz = new Float32Array(FXN);
+const fxVel = new Float32Array(FXN * 3), fxLife = new Float32Array(FXN), fxMax = new Float32Array(FXN), fxGrav = new Float32Array(FXN), fxSway = new Float32Array(FXN), fxBlink = new Uint8Array(FXN), fxA0 = new Float32Array(FXN);
+let fxI = 0, fxPts = null;
+function fxInit() {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3)); geo.setAttribute('fxCol', new THREE.BufferAttribute(fxCol, 3)); geo.setAttribute('fxA', new THREE.BufferAttribute(fxA, 1)); geo.setAttribute('fxSz', new THREE.BufferAttribute(fxSz, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uH: { value: 800 } }, transparent: true, depthWrite: false,
+    vertexShader: 'attribute vec3 fxCol; attribute float fxA; attribute float fxSz; uniform float uH; varying vec3 vC; varying float vA; void main(){ vC = fxCol; vA = fxA; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = fxA > 0.0 ? clamp(fxSz * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z), 1.0, 96.0) : 0.0; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 p = gl_PointCoord - 0.5; float d = dot(p, p) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - d * d)); }' });
+  fxPts = new THREE.Points(geo, mat); fxPts.frustumCulled = false; fxPts.renderOrder = 4; scene.add(fxPts);
+}
+function emit(x, y, z, vx, vy, vz, r, g, b, size, life, alpha = 0.9, grav = 0, sway = 0, blink = 0) {
+  const i = fxI; fxI = (fxI + 1) % FXN;
+  fxPos[i * 3] = x; fxPos[i * 3 + 1] = y; fxPos[i * 3 + 2] = z; fxVel[i * 3] = vx; fxVel[i * 3 + 1] = vy; fxVel[i * 3 + 2] = vz;
+  fxCol[i * 3] = r; fxCol[i * 3 + 1] = g; fxCol[i * 3 + 2] = b; fxSz[i] = size; fxLife[i] = fxMax[i] = life; fxA0[i] = alpha; fxA[i] = alpha; fxGrav[i] = grav; fxSway[i] = sway; fxBlink[i] = blink;
+}
+const DUST_COL = { [SAND]: [0.86, 0.78, 0.56], [SNOW]: [0.95, 0.97, 1], [GRASS]: [0.55, 0.45, 0.32], [LUSH_GRASS]: [0.5, 0.44, 0.3], [DIRT]: [0.5, 0.38, 0.26], [STONE]: [0.6, 0.6, 0.62], [COBBLE]: [0.58, 0.58, 0.6], [FARMLAND]: [0.42, 0.3, 0.2], [WET_FARMLAND]: [0.36, 0.26, 0.18] };
+function dustBurst(x, y, z, n, spread, colId) {
+  const c = DUST_COL[colId] || [0.6, 0.52, 0.4];
+  for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, sp = spread * (0.5 + Math.random() * 0.7); emit(x + Math.cos(a) * 0.2, y + 0.05, z + Math.sin(a) * 0.2, Math.cos(a) * sp, 0.3 + Math.random() * 0.4, Math.sin(a) * sp, c[0], c[1], c[2], 0.16 + Math.random() * 0.1, 0.5 + Math.random() * 0.4, 0.55, -0.4); }
+}
+// "Z" sprites over sleeping villagers
+const zTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.font = '900 52px system-ui'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#1a2440'; g.strokeText('Z', 32, 50); g.fillStyle = '#e8f0ff'; g.fillText('Z', 32, 50); return new THREE.CanvasTexture(cv); })();
+const zPool = []; let zI = 0;
+function emitZ(x, y, z) {
+  if (zPool.length < 18) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); scene.add(sp); zPool.push({ sp, t: 0 }); }
+  const Z = zPool[zI % zPool.length]; zI++; Z.sp.position.set(x, y, z); Z.t = 2.4; Z.x0 = x; Z.ph = Math.random() * 6; Z.sp.visible = true;
+}
+const fx = { spark: 0, dust: 0, slime: 0, z: 0, beat: 0, growl: 30, breath: 0, splash: 0, desert: 0, wasGround: true, airVy: 0, lowhp: 0 };
+function fxTick(dt, xr) {
+  if (!fxPts) fxInit();
+  const L = FX_LEVELS[fxLevel] ?? 1, cam = camera.getWorldPosition(new THREE.Vector3()), t = performance.now() / 1000;
+  fxPts.material.uniforms.uH.value = xr ? 1700 : renderer.domElement.height;
+  // update particles
+  for (let i = 0; i < FXN; i++) {
+    if (fxLife[i] <= 0) { if (fxA[i]) fxA[i] = 0; continue; }
+    fxLife[i] -= dt; const k = i * 3;
+    fxVel[k + 1] += fxGrav[i] * dt;
+    if (fxSway[i]) { fxVel[k] += Math.sin(t * 2.1 + i) * fxSway[i] * dt; fxVel[k + 2] += Math.cos(t * 1.7 + i * 1.3) * fxSway[i] * dt; fxVel[k] *= 0.98; fxVel[k + 2] *= 0.98; }
+    fxPos[k] += fxVel[k] * dt; fxPos[k + 1] += fxVel[k + 1] * dt; fxPos[k + 2] += fxVel[k + 2] * dt;
+    const f = fxLife[i] / fxMax[i], fade = Math.min(1, f * 3, (1 - f) * 8);
+    fxA[i] = fxLife[i] > 0 ? fxA0[i] * fade * (fxBlink[i] ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 3 + i * 0.7)) : 1) : 0;
+  }
+  const ga = fxPts.geometry.attributes; ga.position.needsUpdate = ga.fxA.needsUpdate = ga.fxCol.needsUpdate = ga.fxSz.needsUpdate = true;
+  for (const Z of zPool) { if (Z.t <= 0) { Z.sp.visible = false; continue; } Z.t -= dt; Z.sp.position.y += dt * 0.35; Z.sp.position.x = Z.x0 + Math.sin(t * 2 + Z.ph) * 0.15; const sc = 0.18 + (2.4 - Z.t) * 0.08; Z.sp.scale.set(sc, sc, 1); Z.sp.material.opacity = Math.min(1, Z.t, (2.4 - Z.t) * 3); }
+  // health and hunger cues (these stay on unless effects are off)
+  const lowHp = L > 0 && S.playing && !S.creative && S.hp <= 6 && S.hp > 0;
+  if (lowHp) { fx.beat -= dt; if (fx.beat <= 0) { sfx('heartbeat'); fx.beat = 0.75 + S.hp * 0.06; fx.lowhp = 1; } } else fx.beat = 0;
+  fx.lowhp = Math.max(0, fx.lowhp - dt * 1.6); $('lowhp').style.opacity = lowHp && !xr ? (0.35 + 0.5 * fx.lowhp).toFixed(2) : 0;
+  if (L > 0 && S.playing && !S.creative && S.energy <= 3) { fx.growl -= dt; if (fx.growl <= 0) { sfx('growl'); fx.growl = 35 + Math.random() * 20; } } else fx.growl = Math.min(fx.growl, 4);
+  if (!L || !S.playing && !xr) return;
+  const px = P.pos.x, py = P.pos.y, pz = P.pos.z, season = seasonOf(), night = Math.sin(S.time * Math.PI * 2) < -0.05, dusk = Math.abs(Math.sin(S.time * Math.PI * 2)) < 0.2 && Math.cos(S.time * Math.PI * 2) < 0;
+  // fire sparks from torches, lanterns, furnaces and pots
+  fx.spark -= dt;
+  if (fx.spark <= 0) { fx.spark = 0.06 / L; const cx = Math.floor(px / CS), cz = Math.floor(pz / CS), near = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = chunks.get(ckey(cx + dx, cz + dz)); if (c) for (const Lt of c.lights) if (Math.abs(Lt[0] - px) < 16 && Math.abs(Lt[2] - pz) < 16 && Math.abs(Lt[1] - py) < 10) near.push(Lt); }
+    for (let n = 0; n < 2 && near.length; n++) { const Lt = near[Math.floor(Math.random() * near.length)], id = getBlock(Math.floor(Lt[0]), Math.floor(Lt[1]), Math.floor(Lt[2]));
+      if (id !== TORCH && id !== COOK_POT) continue;
+      if (Math.random() < 0.55) emit(Lt[0] + (Math.random() - 0.5) * 0.15, Lt[1] + (id === TORCH ? 0.15 : 0.3), Lt[2] + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.5, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.5, 1, 0.55 + Math.random() * 0.3, 0.12, 0.06, 0.6 + Math.random() * 0.6, 1, -1.1); } }
+  // player dust: sprinting and landing
+  const hs = Math.hypot(P.vel?.x || 0, P.vel?.z || 0), below = getBlock(Math.floor(px), Math.floor(py - 0.2), Math.floor(pz));
+  fx.ppx = fx.ppx ?? px; fx.ppz = fx.ppz ?? pz; const realSp = Math.hypot(px - fx.ppx, pz - fx.ppz) / Math.max(dt, 1e-3); fx.ppx = px; fx.ppz = pz;
+  fx.dust -= dt;
+  if (P.onGround && realSp > 5.2 && !S.fly && fx.dust <= 0) { fx.dust = 0.07 / L; dustBurst(px, py, pz, 2, 0.6, below); }
+  if (!P.onGround) fx.airVy = Math.min(fx.airVy, P.vel.y); else { if (!fx.wasGround && fx.airVy < -7.5) dustBurst(px, py, pz, Math.round(14 * L), 1.6, below); fx.airVy = 0; }
+  fx.wasGround = P.onGround;
+  // creatures: landing dust, slime trails, sleepy Zs
+  fx.slime -= dt; fx.z -= dt; const doSlime = fx.slime <= 0, doZ = fx.z <= 0; if (doSlime) fx.slime = 0.22 / L; if (doZ) fx.z = 1.3;
+  for (const m of mobs) {
+    const dx = m.pos.x - px, dz = m.pos.z - pz; if (dx * dx + dz * dz > 576) continue;
+    if (!m.onGround) m._vy = Math.min(m._vy || 0, m.vel.y); else { if (m._air && (m._vy || 0) < -6.5 && !m.T.fly) dustBurst(m.pos.x, m.pos.y, m.pos.z, Math.round((6 + m.T.w * 8) * L), 0.8 + m.T.w, getBlock(Math.floor(m.pos.x), Math.floor(m.pos.y - 0.2), Math.floor(m.pos.z))); m._vy = 0; }
+    m._air = !m.onGround;
+    if (doSlime && (m.type === 'slime' || m.type === 'giantslime') && m.onGround) emit(m.pos.x + (Math.random() - 0.5) * m.T.w * 0.6, m.pos.y + 0.04, m.pos.z + (Math.random() - 0.5) * m.T.w * 0.6, 0, 0, 0, 0.35, 0.75, 0.3, 0.18 + m.T.w * 0.25, 3.2, 0.55);
+    if (doZ && m.asleep && dx * dx + dz * dz < 256) emitZ(m.pos.x + 0.15, m.pos.y + m.T.h + 0.25, m.pos.z);
+  }
+  // ore glints: random cave blocks around you
+  for (let n = 0; n < Math.round(14 * L); n++) {
+    const x = Math.floor(px + (Math.random() - 0.5) * 14), y = Math.floor(py + (Math.random() - 0.5) * 10), z = Math.floor(pz + (Math.random() - 0.5) * 14), id = getBlock(x, y, z);
+    const oc = id === DIAMOND_ORE ? [0.55, 0.95, 1] : id === GOLD_ORE ? [1, 0.85, 0.3] : id === ULTIMA_ORE ? [0.85, 0.5, 1] : id === SILVER_ORE ? [0.9, 0.92, 1] : null; if (!oc) continue;
+    for (const [ax, ay, az] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) if (!B[getBlock(x + ax, y + ay, z + az)]?.solid) { emit(x + 0.5 + ax * 0.55 + (Math.random() - 0.5) * 0.7 * (1 - Math.abs(ax)), y + 0.5 + ay * 0.55 + (Math.random() - 0.5) * 0.7 * (1 - Math.abs(ay)), z + 0.5 + az * 0.55 + (Math.random() - 0.5) * 0.7 * (1 - Math.abs(az)), 0, 0.08, 0, oc[0], oc[1], oc[2], 0.05, 1.6, 1, 0, 0, 1); break; }
+  }
+  // falling leaves (lots in autumn)
+  const leafCh = season === 2 ? 0.5 : season === 3 ? 0 : 0.04;
+  for (let n = 0; n < Math.round(40 * L) && leafCh; n++) {
+    const x = Math.floor(px + (Math.random() - 0.5) * 24), y = Math.floor(py + Math.random() * 12 - 2), z = Math.floor(pz + (Math.random() - 0.5) * 24);
+    if (getBlock(x, y, z) !== LEAVES || getBlock(x, y - 1, z) || Math.random() > leafCh) continue;
+    const c = season === 2 ? [[0.86, 0.42, 0.12], [0.75, 0.22, 0.12], [0.9, 0.7, 0.2], [0.55, 0.32, 0.14]][Math.floor(Math.random() * 4)] : [0.35, 0.6, 0.25];
+    emit(x + Math.random(), y - 0.05, z + Math.random(), 0, -0.55, 0, c[0], c[1], c[2], 0.14, 6, 0.95, 0, 1.4);
+  }
+  const outdoors = (() => { const fx0 = Math.floor(px), fz0 = Math.floor(pz); for (let y = Math.floor(py) + 2; y < Math.min(CH, Math.floor(py) + 14); y++) if (B[getBlock(fx0, y, fz0)]?.opaque) return false; return true; })();
+  // winter breath
+  fx.breath -= dt;
+  if (season === 3 && outdoors && fx.breath <= 0) { fx.breath = 2.4 + Math.random(); const d = camera.getWorldDirection(new THREE.Vector3()); for (let k = 0; k < Math.round(7 * L) + 1; k++) emit(cam.x + d.x * 0.35, cam.y - 0.12 + d.y * 0.3, cam.z + d.z * 0.35, d.x * 0.5 + (Math.random() - 0.5) * 0.15, 0.08 + Math.random() * 0.1, d.z * 0.5 + (Math.random() - 0.5) * 0.15, 0.92, 0.94, 0.98, 0.07, 1 + Math.random() * 0.4, 0.3, 0, 0.2); }
+  // splashes when wading, ripples when it rains on water
+  fx.splash -= dt;
+  if (P.inWater && realSp > 1 && fx.splash <= 0) { fx.splash = 0.12 / L; let wy = Math.floor(py); while (getBlock(Math.floor(px), wy + 1, Math.floor(pz)) === WATER && wy < py + 3) wy++; for (let k = 0; k < 4; k++) emit(px + (Math.random() - 0.5) * 0.6, wy + 0.95, pz + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 1.2, 1.4 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2, 0.8, 0.9, 1, 0.05, 0.6, 0.8, -9); }
+  if (S.rain > 0.45 && season !== 3) for (let n = 0; n < Math.round(10 * L); n++) {
+    const x = Math.floor(px + (Math.random() - 0.5) * 22), z = Math.floor(pz + (Math.random() - 0.5) * 22); let y = Math.floor(py) + 5;
+    while (y > py - 8 && !getBlock(x, y, z)) y--;
+    if (getBlock(x, y, z) === WATER) { const ox = x + Math.random(), oz = z + Math.random(); for (let k = 0; k < 2; k++) emit(ox, y + 0.92, oz, (Math.random() - 0.5) * 0.8, 1 + Math.random(), (Math.random() - 0.5) * 0.8, 0.82, 0.9, 1, 0.04, 0.35, 0.7, -9); emit(ox, y + 0.91, oz, 0, 0, 0, 0.8, 0.88, 1, 0.22, 0.4, 0.25); }
+  }
+  // fireflies on summer evenings
+  if (season === 1 && (night || dusk) && outdoors && S.biome !== DRY && Math.random() < 0.25 * L) emit(px + (Math.random() - 0.5) * 20, py + Math.random() * 2.2 - 0.3, pz + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.3, 0.85, 1, 0.35, 0.12, 6 + Math.random() * 4, 1, 0, 0.5, 1);
+  // desert dust drifting on the wind
+  fx.desert -= dt;
+  if (S.biome === DRY && outdoors && fx.desert <= 0) { fx.desert = 0.12 / L; emit(px + (Math.random() - 0.5) * 18 - 4, py + Math.random() * 3, pz + (Math.random() - 0.5) * 18, 1.2 + Math.random() * 0.8, 0.05, 0.3, 0.86, 0.76, 0.56, 0.06, 4, 0.6, 0, 0.3); }
+}
+$('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`;
+$('fxBtn').onclick = () => { fxLevel = { full: 'low', low: 'off', off: 'full' }[fxLevel]; try { localStorage.setItem('voxcraft-fx', fxLevel); } catch (e) {} $('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`; };
 // bees around hives and steam over cooking pots near the player
 let critterPts = null;
 function critterTick() {
@@ -4351,7 +4476,7 @@ function frame() {
   } else highlight.visible = false;
 
   updateSky(dt);
-  tickFarm(dt); critterTick(); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
+  tickFarm(dt); critterTick(); fxTick(dt, renderer.xr.isPresenting); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -4383,7 +4508,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
