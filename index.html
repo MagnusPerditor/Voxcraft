@@ -951,8 +951,8 @@ function genData(cx, cz) {
   // treasure chests: rare on the surface, rarer (and richer) in little caves deep in the basalt
   for (let z = 1; z < CS - 1; z++) for (let x = 1; x < CS - 1; x++) {
     const wx = ox + x, wz = oz + z, h = hg[(z + M) * GW + x + M];
-    if (hash2(wx, wz, 31) < 0.0022 && h > SEA && h + 2 < CH) { const top = d[idx(x, h, z)], up = idx(x, h + 1, z); if (B[top].solid && top !== LEAVES && (d[up] === AIR || B[d[up]].cross)) d[up] = CHEST; }
-    if (hash2(wx, wz, 32) < 0.0016) {
+    if (hash2(wx, wz, 31) < 0.00045 && h > SEA && h + 2 < CH) { const top = d[idx(x, h, z)], up = idx(x, h + 1, z); if (B[top].solid && top !== LEAVES && (d[up] === AIR || B[d[up]].cross)) d[up] = CHEST; }
+    if (hash2(wx, wz, 32) < 0.0004) {
       const cy = 9 + Math.floor(hash2(wx, wz, 33) * 8); if (cy + 3 >= h - 6) continue;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy <= 1; dy++) d[idx(x + dx, cy + dy, z + dz)] = AIR;
       d[idx(x, cy - 1, z)] = BASALT; d[idx(x, cy, z)] = CHEST;
