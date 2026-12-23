@@ -354,6 +354,26 @@ item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 
 item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
 item(FISH_ROD, 'Fishing Rod', { desc: 'Use it facing water to cast; use again when a fish bites' }); item(BAIT, 'Bait Worm', { desc: 'Carry bait and fish bite twice as fast (one per cast)' });
 item(TROUT, 'Raw Trout', { food: 2 }); item(COD, 'Raw Cod', { food: 2 }); item(COOKED_TROUT, 'Grilled Trout', { food: 9, cooked: true }); item(COOKED_COD, 'Baked Cod', { food: 11, cooked: true }); item(OLD_BOOT, 'Old Boot', { desc: 'Somebody lost this. Worthless.' });
+// dishes from the new crops: [id, name, food, icon kind, colour, eat effect]
+const DISHES = {};
+[[282, 'Baked Potato', 7, 'plate', '#c8945a'], [283, 'Roasted Carrots', 6, 'plate', '#e8781e'], [284, 'Pumpkin Pie', 16, 'pie', '#d8741c'],
+ [285, 'Hot Coffee', 2, 'mug', '#4a2a18', { buff: 'haste', t: 120 }], [286, 'Grape Juice', 5, 'glass', '#6a2a8a'], [287, 'Veggie Stew', 15, 'bowl', '#b8702a'],
+ [288, 'Strawberry Jam', 6, 'jar', '#c81e3a'], [289, 'Berry Tart', 11, 'pie', '#5a3aa8'], [290, 'Melon Slice', 3, 'slice', '#e84a5a'],
+ [291, 'Cabbage Slaw', 8, 'bowl', '#a84a9a'], [292, 'Roasted Cauliflower', 9, 'plate', '#e8d8a8'], [293, 'Grilled Eggplant', 7, 'plate', '#6a3a7a'],
+ [294, 'Stuffed Squash', 12, 'plate', '#e8b83a'], [295, 'Steamed Broccoli', 7, 'bowl', '#3a8a3a'], [296, 'Artichoke Dip', 10, 'bowl', '#a8b878'],
+ [297, 'Borscht', 14, 'bowl', '#a8183a'], [298, 'Hop Tea', 3, 'mug', '#a8c860'], [299, 'Fruit Salad', 14, 'bowl', '#e8604a']]
+  .forEach(([id, name, food, kind, col, eat]) => { DISHES[id] = { kind, col }; item(id, name, { food, cooked: true, ...(eat ? { eat, desc: 'A strong brew: +40% speed for 2 minutes' } : {}) }); });
+IT[298].desc = 'Calming and warm'; IT[290].cooked = false;
+function drawDish(g, id) {
+  const d = DISHES[id], c = d.col, ell = (x, y, rx, ry, f, rot = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
+  if (d.kind === 'plate') { ell(32, 42, 26, 11, '#e8ecf0'); ell(32, 41, 20, 8, '#d0d6de'); for (const [x, y, r] of [[24, 36, 8], [36, 34, 9], [32, 40, 8]]) ell(x, y, r, r * 0.7, c); ell(28, 32, 3, 2, 'rgba(255,255,255,.4)'); }
+  else if (d.kind === 'bowl') { ell(32, 30, 24, 8, c); g.fillStyle = '#7a5a3a'; g.beginPath(); g.moveTo(8, 30); g.quadraticCurveTo(32, 66, 56, 30); g.closePath(); g.fill(); ell(32, 30, 24, 7, c); for (const [x, y] of [[24, 29], [36, 28], [30, 32]]) ell(x, y, 3, 2, 'rgba(255,255,255,.35)'); }
+  else if (d.kind === 'pie') { ell(32, 40, 26, 12, '#c8904a'); ell(32, 37, 23, 10, c); g.strokeStyle = '#e8b878'; g.lineWidth = 3; for (const k of [-12, 0, 12]) { g.beginPath(); g.moveTo(32 + k - 6, 30); g.lineTo(32 + k + 6, 44); g.stroke(); } ell(32, 37, 25, 11, 'rgba(0,0,0,0)'); g.strokeStyle = '#a86a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(32, 38, 24, 11, 0, 0, 7); g.stroke(); }
+  else if (d.kind === 'mug') { g.fillStyle = '#e8e4dc'; g.fillRect(16, 18, 26, 36); g.strokeStyle = '#e8e4dc'; g.lineWidth = 5; g.beginPath(); g.arc(44, 36, 8, -1.4, 1.4); g.stroke(); ell(29, 20, 12, 4, c); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; for (const x of [24, 32]) { g.beginPath(); g.moveTo(x, 14); g.quadraticCurveTo(x + 4, 8, x, 2); g.stroke(); } }
+  else if (d.kind === 'glass') { g.fillStyle = 'rgba(220,235,245,.5)'; g.beginPath(); g.moveTo(18, 10); g.lineTo(46, 10); g.lineTo(42, 58); g.lineTo(22, 58); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(20, 22); g.lineTo(44, 22); g.lineTo(41.5, 56); g.lineTo(22.5, 56); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(24, 24, 3, 28); }
+  else if (d.kind === 'jar') { g.fillStyle = c; g.beginPath(); g.roundRect(16, 18, 32, 40, 8); g.fill(); g.fillStyle = '#d8c8a0'; g.fillRect(14, 10, 36, 10); g.fillStyle = '#f4ecd8'; g.fillRect(22, 32, 20, 12); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(20, 22, 4, 30); }
+  else if (d.kind === 'slice') { g.fillStyle = '#4a9a3a'; g.beginPath(); g.moveTo(6, 22); g.lineTo(58, 22); g.lineTo(32, 58); g.closePath(); g.fill(); g.fillStyle = '#e8f0c8'; g.beginPath(); g.moveTo(10, 24); g.lineTo(54, 24); g.lineTo(32, 54); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(14, 26); g.lineTo(50, 26); g.lineTo(32, 50); g.closePath(); g.fill(); g.fillStyle = '#222'; for (const [x, y] of [[24, 31], [34, 31], [29, 38], [38, 36]]) g.fillRect(x, y, 2, 3); }
+}
 item(GREENHOUSE_KIT, 'Greenhouse Kit', { desc: 'Use it on flat ground to build a 7x7 glass greenhouse with a watered plot inside. Crops under glass grow all year' });
 item(GATE_STONE, 'Swiftgate Stone', { desc: 'Use it on the ground to raise your own Swiftgate' });
 item(MAP, 'Map', { desc: 'Keep it with you and press M (or use it) to see everywhere you have explored' });
@@ -431,6 +451,17 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
+// cooking with the new crops
+RECIPES.push(
+  { out: [282, 1], inp: [[produceId(14), 1]], st: FURNACE }, { out: [283, 1], inp: [[produceId(10), 2]], st: FURNACE },
+  { out: [284, 1], inp: [[produceId(23), 1], [PRODUCE0, 2], [EGG, 1]], st: FURNACE }, { out: [285, 1], inp: [[produceId(12), 2], [GLASS, 1]], st: FURNACE },
+  { out: [286, 1], inp: [[produceId(26), 3], [GLASS, 1]], st: TABLE }, { out: [287, 1], inp: [[produceId(14), 1], [produceId(10), 1], [produceId(13), 1], [produceId(25), 1]], st: FURNACE },
+  { out: [288, 1], inp: [[produceId(15), 3], [GLASS, 1]], st: FURNACE }, { out: [289, 1], inp: [[produceId(16), 2], [produceId(20), 2], [PRODUCE0, 1]], st: FURNACE },
+  { out: [290, 4], inp: [[produceId(18), 1]] }, { out: [291, 1], inp: [[produceId(19), 1], [produceId(10), 1]], st: TABLE },
+  { out: [292, 1], inp: [[produceId(11), 1]], st: FURNACE }, { out: [293, 1], inp: [[produceId(22), 1]], st: FURNACE },
+  { out: [294, 1], inp: [[produceId(21), 1], [PRODUCE0 + 8, 1], [PRODUCE0 + 1, 1]], st: FURNACE }, { out: [295, 1], inp: [[produceId(27), 1]], st: FURNACE },
+  { out: [296, 1], inp: [[produceId(24), 2], [EGG, 1]], st: FURNACE }, { out: [297, 1], inp: [[produceId(25), 2], [produceId(14), 1], [produceId(19), 1]], st: FURNACE },
+  { out: [298, 1], inp: [[produceId(17), 2], [GLASS, 1]], st: FURNACE }, { out: [299, 1], inp: [[produceId(18), 1], [produceId(15), 1], [produceId(16), 1], [produceId(26), 1]], st: TABLE });
 RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE }, { out: [GATE_STONE, 1], inp: [[STONEBRICK, 8], [ESSENCE, 3], [DIAMOND, 1]], st: ALCHEMY }, { out: [GREENHOUSE_KIT, 1], inp: [[GLASS, 30], [PLANKS, 16], [LOG, 4]], st: TABLE });
 RECIPES.push({ out: [FRIED_EGG, 1], inp: [[EGG, 1]], st: FURNACE }, { out: [BREAD, 2], inp: [[PRODUCE0, 3], [EGG, 1]], st: FURNACE });
 RECIPES.push({ out: [FISH_ROD, 1], inp: [[STICK, 3], [FIBER, 3]], st: TABLE }, { out: [BAIT, 4], inp: [[RAT_MEAT, 1]] }, { out: [COOKED_TROUT, 1], inp: [[TROUT, 1]], st: FURNACE }, { out: [COOKED_COD, 1], inp: [[COD, 1]], st: FURNACE }, { out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
@@ -454,7 +485,7 @@ RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { ou
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, ...Object.keys(DISHES).map(Number), EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -1352,6 +1383,7 @@ function drawItemIcon(g, id) {
       }
       else if (seedCrop(id) >= 0) { const c = CROPS[seedCrop(id)]; g.fillStyle = '#8a6a44'; g.beginPath(); g.ellipse(32, 44, 22, 12, 0, 0, 7); g.fill(); [[22, 38], [32, 34], [42, 38], [27, 46], [38, 46], [32, 41]].forEach(([x, y]) => { g.fillStyle = `rgb(${c.seed})`; g.beginPath(); g.ellipse(x, y, 4.5, 3, 0.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke(); }); line('#5aa040', 3, [[32, 30], [32, 16]]); g.fillStyle = '#5aa040'; g.beginPath(); g.ellipse(26, 16, 6, 3, -0.5, 0, 7); g.ellipse(38, 14, 6, 3, 0.5, 0, 7); g.fill(); }
       else if (produceCrop(id) >= 0) drawProduce(g, produceCrop(id));
+      else if (DISHES[id]) drawDish(g, id);
   }
 }
 
