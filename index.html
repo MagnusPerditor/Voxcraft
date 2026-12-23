@@ -2123,6 +2123,8 @@ function sfx(type) {
     for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; const e = i / d.length; d[i] = last * (e < 0.04 ? e / 0.04 : Math.pow(1 - e, 1.6)) * (1 + 0.6 * Math.sin(i / 900)); }
     const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; s.connect(f); f.connect(g); g.gain.value = 1.6; s.start(t); return;
   }
+  if (type === 'pluck') { const o = a.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(520 + Math.random() * 120, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.09); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(g); o.start(t); o.stop(t + 0.12);
+    const len = 0.06, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const sN = a.createBufferSource(), f = a.createBiquadFilter(), g2 = a.createGain(); sN.buffer = buf; f.type = 'highpass'; f.frequency.value = 2500; g2.gain.value = 0.08; sN.connect(f); f.connect(g2); g2.connect(a.destination); sN.start(t); return; }
   if (type === 'heartbeat') {
     for (const [dt0, f0, gv] of [[0, 75, 0.55], [0.17, 62, 0.38]]) { const o = a.createOscillator(), gg = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t + dt0); o.frequency.exponentialRampToValueAtTime(36, t + dt0 + 0.14); gg.gain.setValueAtTime(0.0001, t + dt0); gg.gain.exponentialRampToValueAtTime(gv, t + dt0 + 0.015); gg.gain.exponentialRampToValueAtTime(0.001, t + dt0 + 0.16); o.connect(gg); gg.connect(a.destination); o.start(t + dt0); o.stop(t + dt0 + 0.2); }
     return;
@@ -2221,6 +2223,15 @@ function raycast(o, d, max, hitWater = false) {
   return null;
 }
 function heldTool() { const id = selId(); return id != null && countOf(id) > 0 && IT[id]?.tool ? IT[id] : null; }
+// stone, ores and clay can only be broken with the right tool (and a strong enough pickaxe)
+const PICK_TIER_NAMES = ['', 'Wooden', 'Stone', 'Iron', 'Silver', 'Diamond', 'Ultima'];
+function mineBlocked(id) {
+  const b = B[id]; if (S.creative || !b?.needs) return null; const t = heldTool();
+  const tn = { pick: 'pickaxe', shovel: 'shovel', axe: 'axe' }[b.needs] || b.needs;
+  if (!t || t.tool !== b.needs) return `${b.name} is too hard to break by hand. You need a ${tn}.`;
+  if (b.tier && (t.tier || 0) < b.tier) return `${b.name} needs a ${PICK_TIER_NAMES[b.tier]} pickaxe or better`;
+  return null;
+}
 function breakTime(id) {
   const b = B[id]; if (b.hard === Infinity) return Infinity;
   if (S.creative) return 0.18;
@@ -2239,7 +2250,9 @@ function breakAt(x, y, z) {
   let fill = AIR;
   if (y <= SEA) for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) if (getBlock(x + dx, y + dy, z + dz) === WATER) fill = WATER;
   setBlock(x, y, z, fill); S.rec.mined++; spend(0.04); if (isCrop(id) && stageOf(id) === 3) S.rec.harvested++;
-  const tool = heldTool(), b = B[id];
+  const plantish = B[id].cross || isCrop(id) || id === LEAVES || id === PALM_LEAVES;
+  chips(id, x, y, z, plantish ? 12 : 22, plantish ? { spread: 1.4, up: 1.6, size: 0.09, life: 1.3 } : {});
+  const tool = heldTool(), b = B[id]; let gotId = null;
   const PICK_NAMES = ['', 'Wooden', 'Stone', 'Iron', 'Silver', 'Diamond', 'Ultima'];
   if (b.needs && !S.creative && (!tool || tool.tool !== b.needs)) toast(`You need a ${b.needs === 'pick' ? 'pickaxe' : b.needs} to collect ${b.name}`);
   else if (b.tier && !S.creative && (tool.tier || 0) < b.tier) toast(`${b.name} needs a ${PICK_NAMES[b.tier]} pickaxe or better`);
@@ -2248,17 +2261,19 @@ function breakAt(x, y, z) {
     if (stageOf(id) === 3) {
       if (c === 23 || c === 18) { const lb = weighCrop(c); addStack({ id: produceId(c), n: 1, ench: { lb } }); if (lb >= SHOW[c].giant) { toast(`🏆 A giant ${CROPS[c].name.toLowerCase()}! ${lb} lb. Save it for the Harvest Festival!`); sfx('craft'); } else toast(`${CROPS[c].name}: ${lb} lb`); S.rec.bestLb = S.rec.bestLb || {}; S.rec.bestLb[c] = Math.max(S.rec.bestLb[c] || 0, lb); }
       else addItem(produceId(c), 1 + Math.floor(Math.random() * 3));
-      addItem(seedId(c), 1 + (Math.random() < 0.6 ? 1 : 0));
+      addItem(seedId(c), 1 + (Math.random() < 0.6 ? 1 : 0)); gotId = produceId(c);
+      if (fxOn()) for (let k = 0; k < 8; k++) emit(x + 0.5, y + 0.5, z + 0.5, Math.cos(k * 0.785) * 1.6, 1.8 + Math.random(), Math.sin(k * 0.785) * 1.6, 1, 0.92, 0.5, 0.06, 0.6, 1, -4); // harvest sparkle
     }
-    else addItem(seedId(c), 1);
+    else { addItem(seedId(c), 1); gotId = seedId(c); }
   }
   else if (id === TALLGRASS || id === FERN) { if (Math.random() < 0.3) addItem(FIBER, 1); if (Math.random() < 0.14) { const ok = CROPS.map((_, i) => i).filter(i => CROP_SEASONS[i].includes(seasonOf())), pick = ok.length ? ok[Math.floor(Math.random() * ok.length)] : 0; addItem(seedId(Math.random() < 0.25 ? 0 : pick), 1); } }
-  else if (id === LEAVES || id === PALM_LEAVES) { addItem(LEAVES, 1); if (Math.random() < 0.07) addItem(SAPLING, 1); if (Math.random() < 0.04) addItem(STICK, 1); }
-  else addItem(dropOf(id), 1);
+  else if (id === LEAVES || id === PALM_LEAVES) { addItem(LEAVES, 1); gotId = LEAVES; if (Math.random() < 0.07) addItem(SAPLING, 1); if (Math.random() < 0.04) addItem(STICK, 1); }
+  else { addItem(dropOf(id), 1); gotId = dropOf(id); }
+  if (gotId != null) itemPop(x, y, z, gotId);
   if ((id === LOG || id === PALM_LOG) && tool && tool.tool === 'axe') fellTree(x, y, z);
   const above = getBlock(x, y + 1, z);
   if (B[above].cross || above === TORCH || (isDoor(above) && !doorTop(above))) breakAt(x, y + 1, z);
-  sfx('break');
+  sfx(plantish ? 'pluck' : 'break');
 }
 function fellTree(x0, y0, z0) {
   // chop every log connected above the cut, then clear the leaves they held up
@@ -2269,7 +2284,7 @@ function fellTree(x0, y0, z0) {
     logs.push([x, y, z, lid]);
     for (let dy = 0; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dy || dz) stack.push([x + dx, y + dy, z + dz]);
   }
-  for (const [x, y, z, lid] of logs) { setBlock(x, y, z, AIR); addItem(lid, 1); }
+  for (const [x, y, z, lid] of logs) { setBlock(x, y, z, AIR); addItem(lid, 1); chips(lid, x, y, z, 7, { spread: 1.6 }); }
   const nearLog = (x, y, z) => { for (let dy = -2; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const q = getBlock(x + dx, y + dy, z + dz); if (q === LOG || q === PALM_LOG) return true; } return false; };
   const leafSeen = new Set();
   for (const [lx, ly, lz] of logs) for (let dy = -2; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
@@ -2321,19 +2336,19 @@ function collectHoney(x, y, z) {
 // =====================================================================
 const FX_LEVELS = { full: 1, low: 0.4, off: 0 };
 let fxLevel = (() => { try { return localStorage.getItem('voxcraft-fx') || (TOUCH ? 'low' : 'full'); } catch (e) { return 'full'; } })();
-const FXN = 900, fxPos = new Float32Array(FXN * 3), fxCol = new Float32Array(FXN * 3), fxA = new Float32Array(FXN), fxSz = new Float32Array(FXN);
+const FXN = 1200, fxPos = new Float32Array(FXN * 3), fxCol = new Float32Array(FXN * 3), fxA = new Float32Array(FXN), fxSz = new Float32Array(FXN), fxShape = new Float32Array(FXN);
 const fxVel = new Float32Array(FXN * 3), fxLife = new Float32Array(FXN), fxMax = new Float32Array(FXN), fxGrav = new Float32Array(FXN), fxSway = new Float32Array(FXN), fxBlink = new Uint8Array(FXN), fxA0 = new Float32Array(FXN);
 let fxI = 0, fxPts = null;
 function fxInit() {
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3)); geo.setAttribute('fxCol', new THREE.BufferAttribute(fxCol, 3)); geo.setAttribute('fxA', new THREE.BufferAttribute(fxA, 1)); geo.setAttribute('fxSz', new THREE.BufferAttribute(fxSz, 1));
+  geo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3)); geo.setAttribute('fxCol', new THREE.BufferAttribute(fxCol, 3)); geo.setAttribute('fxA', new THREE.BufferAttribute(fxA, 1)); geo.setAttribute('fxSz', new THREE.BufferAttribute(fxSz, 1)); geo.setAttribute('fxShape', new THREE.BufferAttribute(fxShape, 1));
   const mat = new THREE.ShaderMaterial({ uniforms: { uH: { value: 800 } }, transparent: true, depthWrite: false,
-    vertexShader: 'attribute vec3 fxCol; attribute float fxA; attribute float fxSz; uniform float uH; varying vec3 vC; varying float vA; void main(){ vC = fxCol; vA = fxA; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = fxA > 0.0 ? clamp(fxSz * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z), 1.0, 96.0) : 0.0; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 p = gl_PointCoord - 0.5; float d = dot(p, p) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - d * d)); }' });
+    vertexShader: 'attribute vec3 fxCol; attribute float fxA; attribute float fxSz; attribute float fxShape; uniform float uH; varying vec3 vC; varying float vA; varying float vS; void main(){ vC = fxCol; vA = fxA; vS = fxShape; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = fxA > 0.0 ? clamp(fxSz * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z), 1.0, 96.0) : 0.0; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vC; varying float vA; varying float vS; void main(){ vec2 p = gl_PointCoord - 0.5; if (vS > 0.5) { float e = max(abs(p.x), abs(p.y)); if (e > 0.5) discard; gl_FragColor = vec4(vC * (e > 0.36 ? 0.72 : (p.x + p.y < -0.25 ? 1.12 : 1.0)), vA); return; } float d = dot(p, p) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - d * d)); }' });
   fxPts = new THREE.Points(geo, mat); fxPts.frustumCulled = false; fxPts.renderOrder = 4; scene.add(fxPts);
 }
-function emit(x, y, z, vx, vy, vz, r, g, b, size, life, alpha = 0.9, grav = 0, sway = 0, blink = 0) {
-  const i = fxI; fxI = (fxI + 1) % FXN;
+function emit(x, y, z, vx, vy, vz, r, g, b, size, life, alpha = 0.9, grav = 0, sway = 0, blink = 0, shape = 0) {
+  const i = fxI; fxI = (fxI + 1) % FXN; fxShape[i] = shape;
   fxPos[i * 3] = x; fxPos[i * 3 + 1] = y; fxPos[i * 3 + 2] = z; fxVel[i * 3] = vx; fxVel[i * 3 + 1] = vy; fxVel[i * 3 + 2] = vz;
   fxCol[i * 3] = r; fxCol[i * 3 + 1] = g; fxCol[i * 3 + 2] = b; fxSz[i] = size; fxLife[i] = fxMax[i] = life; fxA0[i] = alpha; fxA[i] = alpha; fxGrav[i] = grav; fxSway[i] = sway; fxBlink[i] = blink;
 }
@@ -2361,16 +2376,18 @@ function fxTick(dt, xr) {
     fxVel[k + 1] += fxGrav[i] * dt;
     if (fxSway[i]) { fxVel[k] += Math.sin(t * 2.1 + i) * fxSway[i] * dt; fxVel[k + 2] += Math.cos(t * 1.7 + i * 1.3) * fxSway[i] * dt; fxVel[k] *= 0.98; fxVel[k + 2] *= 0.98; }
     fxPos[k] += fxVel[k] * dt; fxPos[k + 1] += fxVel[k + 1] * dt; fxPos[k + 2] += fxVel[k + 2] * dt;
+    if (fxShape[i] && fxVel[k + 1] < 0 && B[getBlock(Math.floor(fxPos[k]), Math.floor(fxPos[k + 1] - fxSz[i] * 0.5), Math.floor(fxPos[k + 2]))]?.solid) { fxPos[k + 1] = Math.floor(fxPos[k + 1] - fxSz[i] * 0.5) + 1 + fxSz[i] * 0.5; fxVel[k + 1] *= -0.25; fxVel[k] *= 0.55; fxVel[k + 2] *= 0.55; }
     const f = fxLife[i] / fxMax[i], fade = Math.min(1, f * 3, (1 - f) * 8);
     fxA[i] = fxLife[i] > 0 ? fxA0[i] * fade * (fxBlink[i] ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 3 + i * 0.7)) : 1) : 0;
   }
-  const ga = fxPts.geometry.attributes; ga.position.needsUpdate = ga.fxA.needsUpdate = ga.fxCol.needsUpdate = ga.fxSz.needsUpdate = true;
+  const ga = fxPts.geometry.attributes; ga.position.needsUpdate = ga.fxA.needsUpdate = ga.fxCol.needsUpdate = ga.fxSz.needsUpdate = ga.fxShape.needsUpdate = true;
   for (const Z of zPool) { if (Z.t <= 0) { Z.sp.visible = false; continue; } Z.t -= dt; Z.sp.position.y += dt * 0.35; Z.sp.position.x = Z.x0 + Math.sin(t * 2 + Z.ph) * 0.15; const sc = 0.18 + (2.4 - Z.t) * 0.08; Z.sp.scale.set(sc, sc, 1); Z.sp.material.opacity = Math.min(1, Z.t, (2.4 - Z.t) * 3); }
   // health and hunger cues (these stay on unless effects are off)
   const lowHp = L > 0 && S.playing && !S.creative && S.hp <= 6 && S.hp > 0;
   if (lowHp) { fx.beat -= dt; if (fx.beat <= 0) { sfx('heartbeat'); fx.beat = 0.75 + S.hp * 0.06; fx.lowhp = 1; } } else fx.beat = 0;
   fx.lowhp = Math.max(0, fx.lowhp - dt * 1.6); $('lowhp').style.opacity = lowHp && !xr ? (0.35 + 0.5 * fx.lowhp).toFixed(2) : 0;
   if (L > 0 && S.playing && !S.creative && S.energy <= 3) { fx.growl -= dt; if (fx.growl <= 0) { sfx('growl'); fx.growl = 35 + Math.random() * 20; } } else fx.growl = Math.min(fx.growl, 4);
+  tickBlockFx(dt);
   if (!L || !S.playing && !xr) return;
   const px = P.pos.x, py = P.pos.y, pz = P.pos.z, season = seasonOf(), night = Math.sin(S.time * Math.PI * 2) < -0.05, dusk = Math.abs(Math.sin(S.time * Math.PI * 2)) < 0.2 && Math.cos(S.time * Math.PI * 2) < 0;
   // fire sparks from torches, lanterns, furnaces and pots
@@ -2428,6 +2445,72 @@ function fxTick(dt, xr) {
   fx.desert -= dt;
   if (S.biome === DRY && outdoors && fx.desert <= 0) { fx.desert = 0.12 / L; emit(px + (Math.random() - 0.5) * 18 - 4, py + Math.random() * 3, pz + (Math.random() - 0.5) * 18, 1.2 + Math.random() * 0.8, 0.05, 0.3, 0.86, 0.76, 0.56, 0.06, 4, 0.6, 0, 0.3); }
 }
+// ---------- block interaction effects ----------
+const palCache = new Map();
+function blockPalette(id) { // colours sampled from the block's own textures
+  if (palCache.has(id)) return palCache.get(id);
+  const b = B[id], cols = [];
+  for (const f of [...new Set(b?.faces || [])].slice(0, 3)) { const T = TILES[TILE_LIST[f]]; if (!T) continue; const d = T.data; for (let k = 0, tries = 0; k < 12 && tries < 80; tries++) { const i = Math.floor(Math.random() * TILE * TILE) * 4; if (d[i + 3] < 140) continue; cols.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]); k++; } }
+  if (!cols.length) cols.push([0.55, 0.5, 0.45]);
+  palCache.set(id, cols); return cols;
+}
+const fxOn = () => (FX_LEVELS[fxLevel] ?? 1) > 0, fxL = () => Math.max(0.5, FX_LEVELS[fxLevel] ?? 1);
+const litMul = (x, y, z) => Math.max(0.25, Math.min(1, Math.max(U.uSun.value * 1.05, lightNear(x, y, z, 6) ? 0.9 : 0)));
+function chips(id, x, y, z, n, opt = {}) { // little textured cubes
+  if (!fxOn() || !id || !B[id]) return;
+  const pal = blockPalette(id), lm = litMul(x, y, z), plant = B[id].cross || isCrop(id);
+  n = Math.round(n * fxL());
+  for (let k = 0; k < n; k++) {
+    const c = pal[Math.floor(Math.random() * pal.length)], sp = opt.spread ?? 2.2;
+    const ox = opt.face ? opt.face[0] * 0.52 + (opt.face[0] ? 0 : Math.random() - 0.5) * 0.8 : (Math.random() - 0.5) * 0.8, oy = opt.face ? opt.face[1] * 0.52 + (opt.face[1] ? 0 : Math.random() - 0.5) * 0.8 : (Math.random() - 0.5) * 0.8, oz = opt.face ? opt.face[2] * 0.52 + (opt.face[2] ? 0 : Math.random() - 0.5) * 0.8 : (Math.random() - 0.5) * 0.8;
+    const nx = opt.face ? opt.face[0] : ox, ny = opt.face ? opt.face[1] : oy, nz = opt.face ? opt.face[2] : oz;
+    emit(x + 0.5 + ox, y + (plant ? 0.3 : 0.5) + oy * (plant ? 0.6 : 1), z + 0.5 + oz, nx * sp + (Math.random() - 0.5) * sp, (opt.up ?? 2.6) + ny * sp * 0.5 + Math.random() * 1.5, nz * sp + (Math.random() - 0.5) * sp,
+      c[0] * lm, c[1] * lm, c[2] * lm, (opt.size ?? 0.1) * (0.7 + Math.random() * 0.6), (opt.life ?? 0.9) * (0.7 + Math.random() * 0.6), 1, plant ? -5 : -16, plant ? 1.2 : 0, 0, plant ? 0 : 1);
+  }
+}
+// a quick translucent "pop" of a placed block
+const popBoxes = [];
+function placePop(x, y, z, id) {
+  if (!fxOn() || !B[id]) return;
+  const pal = blockPalette(id), c = pal.reduce((a, q) => [a[0] + q[0], a[1] + q[1], a[2] + q[2]], [0, 0, 0]).map(v => v / pal.length);
+  let pb = popBoxes.find(q => q.t <= 0); if (!pb) { if (popBoxes.length >= 4) pb = popBoxes[0]; else { pb = { m: new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), t: 0 }; scene.add(pb.m); popBoxes.push(pb); } }
+  pb.m.material.color.setRGB(c[0], c[1], c[2]); pb.t = 0.2; pb.m.position.set(x + 0.5, y + 0.5, z + 0.5); pb.m.visible = true;
+  dustBurst(x + 0.5, y, z + 0.5, 6, 0.9, getBlock(x, y - 1, z));
+}
+// crack overlay while mining
+const CRACK_STAGES = 8, crackTex = [];
+(() => { const segs = []; let rng = 7; const r = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 28; k++) { const a = r() * 6.28, from = k < 6 ? [32, 32] : segs[Math.floor(r() * segs.length)][1]; segs.push([from, [from[0] + Math.cos(a) * (6 + r() * 9), from[1] + Math.sin(a) * (6 + r() * 9)]]); }
+  for (let st = 0; st < CRACK_STAGES; st++) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineCap = 'round';
+    segs.slice(0, Math.round((st + 1) / CRACK_STAGES * segs.length)).forEach(([a, b], i) => { g.lineWidth = i < 6 ? 2.8 : 1.9; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+    const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; crackTex.push(t); } })();
+const crackMesh = new THREE.Mesh(new THREE.BoxGeometry(1.004, 1.004, 1.004), new THREE.MeshBasicMaterial({ map: crackTex[0], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false }));
+crackMesh.visible = false; scene.add(crackMesh);
+function crackShow(tg, frac) {
+  if (!tg || frac <= 0.02 || B[tg.id]?.cross || isCrop(tg.id)) { crackMesh.visible = false; return; }
+  const st = Math.min(CRACK_STAGES - 1, Math.floor(frac * CRACK_STAGES)); crackMesh.material.map = crackTex[st]; crackMesh.visible = true;
+  const sh = B[tg.id]?.shape; if (sh) { crackMesh.scale.set(sh[3] - sh[0] + 0.01, sh[4] - sh[1] + 0.01, sh[5] - sh[2] + 0.01); crackMesh.position.set(tg.x + (sh[0] + sh[3]) / 2, tg.y + (sh[1] + sh[4]) / 2, tg.z + (sh[2] + sh[5]) / 2); }
+  else { crackMesh.scale.setScalar(1); crackMesh.position.set(tg.x + 0.5, tg.y + 0.5, tg.z + 0.5); }
+}
+// the item you collected pops out of the block and flies to you
+const itemPops = [];
+function itemPop(x, y, z, id) {
+  if (!fxOn() || id == null || !IT[id] && !B[id]) return;
+  const tex = new THREE.CanvasTexture(getIcon(id)), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sp.scale.setScalar(0.32); sp.position.set(x + 0.5, y + 0.55, z + 0.5); scene.add(sp);
+  itemPops.push({ sp, t: 0, vy: 2.6, vx: (Math.random() - 0.5) * 1.2, vz: (Math.random() - 0.5) * 1.2 });
+  if (itemPops.length > 10) { const o = itemPops.shift(); scene.remove(o.sp); o.sp.material.map.dispose(); o.sp.material.dispose(); }
+}
+function tickBlockFx(dt) {
+  for (const pb of popBoxes) { if (pb.t <= 0) { pb.m.visible = false; continue; } pb.t -= dt; const k = 1 - pb.t / 0.2; pb.m.scale.setScalar(0.86 + k * 0.22); pb.m.material.opacity = 0.45 * (1 - k); }
+  const tgt = camera.getWorldPosition(new THREE.Vector3()); tgt.y -= 0.5;
+  for (const ip of [...itemPops]) {
+    ip.t += dt; const p = ip.sp.position;
+    if (ip.t < 0.35) { ip.vy -= 9 * dt; p.x += ip.vx * dt; p.y += ip.vy * dt; p.z += ip.vz * dt; }
+    else { const k = Math.min(1, (ip.t - 0.35) / 0.3); p.lerp(tgt, k * 0.35); ip.sp.scale.setScalar(0.32 * (1 - k * 0.7)); }
+    if (ip.t > 0.75 || p.distanceTo(tgt) < 0.3) { scene.remove(ip.sp); ip.sp.material.map.dispose(); ip.sp.material.dispose(); itemPops.splice(itemPops.indexOf(ip), 1); }
+  }
+}
 $('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`;
 $('fxBtn').onclick = () => { fxLevel = { full: 'low', low: 'off', off: 'full' }[fxLevel]; try { localStorage.setItem('voxcraft-fx', fxLevel); } catch (e) {} $('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`; };
 // bees around hives and steam over cooking pots near the player
@@ -2470,17 +2553,17 @@ function useAt(hit) {
     const soil = getBlock(fx, fy, fz);
     if (soil !== FARMLAND && soil !== WET_FARMLAND) { toast('Water farmland or crops. Fill the can at any water.'); return; }
     if (S.can <= 0 && !S.creative) { toast('The can is empty. Use it on water to fill it.'); sfx('deny'); return; }
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (getBlock(fx + dx, fy, fz + dz) === FARMLAND) setBlock(fx + dx, fy, fz + dz, WET_FARMLAND);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (getBlock(fx + dx, fy, fz + dz) === FARMLAND) setBlock(fx + dx, fy, fz + dz, WET_FARMLAND); if (fxOn()) for (let k = 0; k < 4; k++) emit(fx + dx + Math.random(), fy + 1.6 + Math.random() * 0.5, fz + dz + Math.random(), 0, -3 - Math.random() * 2, 0, 0.6, 0.8, 1, 0.05, 0.45, 0.85, -6); }
     if (!S.creative) S.can--; sfx('splash'); drawHotbar(); return;
   }
   if (sel === HOE) {
-    if ((id === GRASS || id === DIRT || id === LUSH_GRASS) && hit.n[1] === 1) { const a = getBlock(hit.x, hit.y + 1, hit.z); if (a === AIR || B[a].cross) { if (a) setBlock(hit.x, hit.y + 1, hit.z, AIR); setBlock(hit.x, hit.y, hit.z, waterNear(hit.x, hit.y, hit.z) ? WET_FARMLAND : FARMLAND); sfx('hit'); } }
+    if ((id === GRASS || id === DIRT || id === LUSH_GRASS) && hit.n[1] === 1) { const a = getBlock(hit.x, hit.y + 1, hit.z); if (a === AIR || B[a].cross) { if (a) setBlock(hit.x, hit.y + 1, hit.z, AIR); setBlock(hit.x, hit.y, hit.z, waterNear(hit.x, hit.y, hit.z) ? WET_FARMLAND : FARMLAND); sfx('hit'); chips(DIRT, hit.x, hit.y, hit.z, 10, { face: [0, 1, 0], spread: 1.5, up: 2, size: 0.08 }); } }
     else toast('Use the hoe on the top of grass or dirt');
     return;
   }
   if (seedCrop(sel) >= 0) { const sc = seedCrop(sel);
     if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR && !S.creative && !CROP_SEASONS[sc].includes(seasonOf()) && !underGlass(hit.x, hit.y + 1, hit.z)) { toast(`${CROPS[sc].name} can only be planted outdoors in ${CROP_SEASONS[sc].map(i => SEASONS[i][0]).join(' and ')}. It's ${SEASONS[seasonOf()][0]} now: plant it in a greenhouse instead.`); sfx('deny'); return; }
-    if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR) { takeItem(sel); setBlock(hit.x, hit.y + 1, hit.z, cropId(sc, 0)); S.rec.planted++; sfx('place'); }
+    if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR) { takeItem(sel); setBlock(hit.x, hit.y + 1, hit.z, cropId(sc, 0)); S.rec.planted++; sfx('pluck'); chips(DIRT, hit.x, hit.y, hit.z, 6, { face: [0, 1, 0], spread: 0.8, up: 1.2, size: 0.06 }); if (fxOn()) for (let k = 0; k < 5; k++) emit(hit.x + 0.3 + Math.random() * 0.4, hit.y + 1.1, hit.z + 0.3 + Math.random() * 0.4, 0, 0.5 + Math.random() * 0.5, 0, 0.6, 1, 0.45, 0.05, 0.8, 1, 0, 0.3, 1); }
     else toast('Plant seeds on farmland (till grass or dirt with a hoe)');
     return;
   }
@@ -2495,13 +2578,13 @@ function useAt(hit) {
   if (sel === DOOR) {
     if (!replaceable(getBlock(x, y + 1, z)) || overlapsPlayer(x, y, z) || overlapsPlayer(x, y + 1, z)) return;
     const f = forwardFlat(), ax = Math.abs(f.z) >= Math.abs(f.x) ? 0 : 1;
-    takeItem(DOOR); setBlock(x, y, z, doorId(ax, 0, 0)); setBlock(x, y + 1, z, doorId(ax, 0, 1)); sfx('place'); return;
+    takeItem(DOOR); setBlock(x, y, z, doorId(ax, 0, 0)); setBlock(x, y + 1, z, doorId(ax, 0, 1)); sfx('place'); dustBurst(x + 0.5, y, z + 0.5, 6, 0.9, getBlock(x, y - 1, z)); return;
   }
   if (!isBlockItem(sel) || !B[sel]?.place) return;
   const b = B[sel];
   if (b.solid && overlapsPlayer(x, y, z)) return;
   if (b.cross) { const below = getBlock(x, y - 1, z); if (![GRASS, DIRT, LUSH_GRASS, FARMLAND, WET_FARMLAND, SAND].includes(below)) return; }
-  takeItem(sel); setBlock(x, y, z, sel); sfx('place'); S.rec.placed++;
+  takeItem(sel); setBlock(x, y, z, sel); sfx('place'); S.rec.placed++; placePop(x, y, z, sel);
 }
 
 // =====================================================================
@@ -4467,15 +4550,17 @@ function frame() {
     highlight.visible = true; highlight.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
     if (wantUse) useAt(target);
     if (wantBreak && target.id !== WATER) {
-      const k = target.x + ',' + target.y + ',' + target.z; if (k !== breakKey) { breakKey = k; breakT = 0; }
-      const need = breakTime(target.id) / tired(); breakT += dt;
-      if (need !== Infinity && Math.floor(breakT / 0.22) !== Math.floor((breakT - dt) / 0.22) && breakT < need) sfx('hit');
+      const k = target.x + ',' + target.y + ',' + target.z, why = mineBlocked(target.id); if (k !== breakKey) { breakKey = k; breakT = 0; if (why) { toast('⛏ ' + why); sfx('deny'); } }
+      const need = why ? Infinity : breakTime(target.id) / tired(); breakT += dt;
+      if (need !== Infinity && Math.floor(breakT / 0.22) !== Math.floor((breakT - dt) / 0.22) && breakT < need) { sfx('hit'); chips(target.id, target.x, target.y, target.z, 3, { face: target.n, spread: 1.4, up: 1.2, size: 0.07, life: 0.6 }); }
+      crackShow(need === Infinity ? null : target, breakT / need);
       highlight.material.color.setRGB(clamp(breakT / need, 0, 1), 0, 0); highlight.material.opacity = 0.6 + 0.4 * clamp(breakT / need, 0, 1);
-      if (breakT >= need) { breakAt(target.x, target.y, target.z); breakKey = null; breakT = 0; }
-    } else { breakKey = null; breakT = 0; highlight.material.color.setRGB(0, 0, 0); highlight.material.opacity = 0.6; }
-  } else highlight.visible = false;
+      if (breakT >= need) { breakAt(target.x, target.y, target.z); breakKey = null; breakT = 0; crackMesh.visible = false; }
+    } else { breakKey = null; breakT = 0; crackMesh.visible = false; highlight.material.color.setRGB(0, 0, 0); highlight.material.opacity = 0.6; }
+  } else { highlight.visible = false; crackMesh.visible = false; }
 
   updateSky(dt);
+  if (TOUCH) { const it = IT[selId()], lbl = it?.kind && it.kind !== 'bow' ? '⚔<br>Attack' : it?.tool === 'pick' ? '⛏<br>Mine' : it?.tool === 'axe' ? '🪓<br>Chop' : it?.tool === 'shovel' ? '🪏<br>Dig' : '✋<br>Hit'; if ($('tMine').dataset.l !== lbl) { $('tMine').dataset.l = lbl; $('tMine').innerHTML = lbl; } }
   tickFarm(dt); critterTick(); fxTick(dt, renderer.xr.isPresenting); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
   updateChunks(xr ? 3 : 8);
 
@@ -4508,7 +4593,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
