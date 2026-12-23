@@ -171,7 +171,7 @@ const SMELTER = 87, FORGE = 88, COPPER_ORE = 89, GOLD_ORE = 90, SILVER_ORE = 91,
 const RAW_COPPER = 133, RAW_GOLD = 134, COPPER = 135, GOLD = 136, SWORD0 = 137, ARMOR0 = 150;
 const DAGGER = 137, SHORT_SWORD = 138, LONG_SWORD = 139, ADV_SWORD = 140, EPIC_SWORD = 141;
 const BOW = 197, ARROW = 198, FIBER = 199, LIFE_CRYSTAL = 200, ESSENCE = 216;
-const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278, MAP = 279, GATE_STONE = 280;
+const COIN = 246, VENISON = 247, ROAST_VENISON = 248, RABBIT = 249, RABBIT_STEW = 250, HIDE = 251, FUR = 252, BEAR_CLAW = 253, ACORN = 254, RAT_MEAT = 255, ROAST_RAT = 256, CAVEFISH = 257, GRILLED_FISH = 258, GLIMMER_SCALE = 259, CLAW_CHARM = 268, LANTERN = 269, ALCHEMY = 39, FISH_ROD = 270, BAIT = 271, TROUT = 272, COD = 273, COOKED_TROUT = 274, COOKED_COD = 275, OLD_BOOT = 276, EGG = 277, FRIED_EGG = 278, MAP = 279, GATE_STONE = 280, GREENHOUSE_KIT = 281;
 const WHOLE_CHICKEN = 242, TURKEY_BREAST = 243, WHOLE_TURKEY = 244, ROAST_TURKEY = 245;
 const PATH = 99;
 const STORAGE = 98, FEATHER = 229, RAW_POULTRY = 230, RAW_PORK = 231, COOKED_POULTRY = 232, COOKED_PORK = 233, BREAD = 234, ROAST_CORN = 235, COOKED_BEANS = 236, TOFU = 237, SALSA = 238, HOT_SAUCE = 239, STUFFED_PEPPER = 240, CHILI = 241;
@@ -207,6 +207,7 @@ const CROP_DAYS = [4, 14, 10, 10, 5, 5, 5, 5, 11, 11];
 // which seasons each crop can be planted in (0 spring, 1 summer, 2 autumn, 3 winter); crops already in the ground keep growing
 const CROP_SEASONS = [[0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1]];
 const isCrop = id => id >= CROP0 && id < CROP0 + 40;
+function underGlass(x, y, z) { for (let dy = 1; dy <= 6; dy++) { const id = getBlock(x, y + dy, z); if (id === GLASS) return true; if (id && B[id]?.solid) return false; } return false; }
 const cropOf = id => (id - CROP0) >> 2, stageOf = id => (id - CROP0) & 3, cropId = (c, s) => CROP0 + c * 4 + s;
 const isDoor = id => id >= 30 && id < 38;
 const doorAxis = id => (id - 30) >> 2, doorOpen = id => ((id - 30) >> 1) & 1, doorTop = id => (id - 30) & 1;
@@ -278,7 +279,7 @@ item(STICK, 'Stick'); item(COAL, 'Coal'); item(RAW_IRON, 'Raw Iron'); item(IRON,
 item(WOOD_PICK, 'Wooden Pickaxe', { tool: 'pick', mult: 2, tier: 1 }); item(STONE_PICK, 'Stone Pickaxe', { tool: 'pick', mult: 4, tier: 2 });
 item(IRON_PICK, 'Iron Pickaxe', { tool: 'pick', mult: 6, tier: 3 }); item(SILVER_PICK, 'Silver Pickaxe', { tool: 'pick', mult: 7.5, tier: 4 }); item(DIAMOND_PICK, 'Diamond Pickaxe', { tool: 'pick', mult: 10, tier: 5 }); item(ULTIMA_PICK, 'Ultima Pickaxe', { tool: 'pick', mult: 14, tier: 6 }); item(AXE, 'Stone Axe', { tool: 'axe', mult: 4 });
 item(BLUEPRINT, 'Cabin Blueprint'); item(DOOR, 'Door'); item(HOE, 'Hoe', { tool: 'hoe', mult: 1 }); item(SHOVEL, 'Shovel', { tool: 'shovel', mult: 4 }); item(CAN, 'Watering Can');
-CROPS.forEach((c, i) => { item(SEED0 + i, c.name + ' Seeds', { crop: i, desc: `Ready in ${CROP_DAYS[i]} days on watered farmland · plant in ${CROP_SEASONS[i].map(k => ['Spring', 'Summer', 'Autumn', 'Winter'][k]).join(' or ')}` }); item(PRODUCE0 + i, c.produce, { crop: i }); });
+CROPS.forEach((c, i) => { item(SEED0 + i, c.name + ' Seeds', { crop: i, desc: `Ready in ${CROP_DAYS[i]} days on watered farmland · plant in ${CROP_SEASONS[i].map(k => ['Spring', 'Summer', 'Autumn', 'Winter'][k]).join(' or ')}, or any time in a greenhouse` }); item(PRODUCE0 + i, c.produce, { crop: i }); });
 // eating raw produce
 [[1, 2], [2, 2], [3, 1], [4, 3], [5, 1, { buff: 'haste', t: 10 }], [6, 1, { buff: 'haste', t: 20 }], [7, 0, { buff: 'might', t: 30, hurt: 2 }], [8, 3], [9, 2]].forEach(([i, f, e]) => Object.assign(IT[PRODUCE0 + i], { food: f, ...(e ? { eat: e, desc: e.hurt ? 'Dangerously hot: costs a heart, 1.5x damage for 30s' : `Spicy: +40% speed for ${e.t}s` } : {}) }));
 item(RAW_COPPER, 'Raw Copper'); item(RAW_GOLD, 'Raw Gold'); item(COPPER, 'Copper Ingot'); item(GOLD, 'Gold Ingot');
@@ -326,6 +327,7 @@ item(AMULET_WARD, 'Amulet of Warding', { acc: { def: 3 }, gem: '#6ad0ff', desc: 
 item(CLAW_CHARM, 'Bear Claw Charm', { acc: { dmg: 1, def: 1 }, gem: '#f2eedc', desc: 'Accessory: +1 attack damage, +1 defence' });
 item(FISH_ROD, 'Fishing Rod', { desc: 'Use it facing water to cast; use again when a fish bites' }); item(BAIT, 'Bait Worm', { desc: 'Carry bait and fish bite twice as fast (one per cast)' });
 item(TROUT, 'Raw Trout', { food: 2 }); item(COD, 'Raw Cod', { food: 2 }); item(COOKED_TROUT, 'Grilled Trout', { food: 9, cooked: true }); item(COOKED_COD, 'Baked Cod', { food: 11, cooked: true }); item(OLD_BOOT, 'Old Boot', { desc: 'Somebody lost this. Worthless.' });
+item(GREENHOUSE_KIT, 'Greenhouse Kit', { desc: 'Use it on flat ground to build a 7x7 glass greenhouse with a watered plot inside. Crops under glass grow all year' });
 item(GATE_STONE, 'Swiftgate Stone', { desc: 'Use it on the ground to raise your own Swiftgate' });
 item(MAP, 'Map', { desc: 'Keep it with you and press M (or use it) to see everywhere you have explored' });
 item(EGG, 'Egg', { food: 1 }); item(FRIED_EGG, 'Fried Egg', { food: 5, cooked: true });
@@ -402,7 +404,7 @@ RECIPES.push(
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
   { out: [HOT_SAUCE, 1], inp: [[PRODUCE0 + 6, 2], [PRODUCE0 + 9, 1]], st: TABLE });
-RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE }, { out: [GATE_STONE, 1], inp: [[STONEBRICK, 8], [ESSENCE, 3], [DIAMOND, 1]], st: ALCHEMY });
+RECIPES.push({ out: [MAP, 1], inp: [[FIBER, 3], [COAL, 1]], st: TABLE }, { out: [GATE_STONE, 1], inp: [[STONEBRICK, 8], [ESSENCE, 3], [DIAMOND, 1]], st: ALCHEMY }, { out: [GREENHOUSE_KIT, 1], inp: [[GLASS, 30], [PLANKS, 16], [LOG, 4]], st: TABLE });
 RECIPES.push({ out: [FRIED_EGG, 1], inp: [[EGG, 1]], st: FURNACE }, { out: [BREAD, 2], inp: [[PRODUCE0, 3], [EGG, 1]], st: FURNACE });
 RECIPES.push({ out: [FISH_ROD, 1], inp: [[STICK, 3], [FIBER, 3]], st: TABLE }, { out: [BAIT, 4], inp: [[RAT_MEAT, 1]] }, { out: [COOKED_TROUT, 1], inp: [[TROUT, 1]], st: FURNACE }, { out: [COOKED_COD, 1], inp: [[COD, 1]], st: FURNACE }, { out: [ROAST_RAT, 1], inp: [[RAT_MEAT, 1]], st: FURNACE }, { out: [GRILLED_FISH, 1], inp: [[CAVEFISH, 1]], st: FURNACE });
 RECIPES.push(
@@ -425,7 +427,7 @@ RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { ou
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => SEED0 + i), ...CROPS.map((_, i) => PRODUCE0 + i), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -1231,6 +1233,7 @@ function drawItemIcon(g, id) {
     case FISH_ROD: { line('#8a5a2a', 4, [[12, 56], [50, 8]]); g.strokeStyle = '#e8e8f0'; g.lineWidth = 1; g.beginPath(); g.moveTo(50, 8); g.quadraticCurveTo(58, 30, 54, 50); g.stroke(); g.fillStyle = '#e04040'; g.beginPath(); g.arc(54, 52, 4, 0, 7); g.fill(); g.fillStyle = '#c0c0c8'; g.beginPath(); g.arc(20, 46, 5, 0, 7); g.fill(); break; }
     case BAIT: { g.strokeStyle = '#d87a8a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 40); g.bezierCurveTo(24, 18, 38, 56, 50, 26); g.stroke(); g.lineCap = 'butt'; break; }
     case TROUT: case COOKED_TROUT: case COD: case COOKED_COD: { const raw = id === TROUT || id === COD, c = id === TROUT ? '#8aa86a' : id === COD ? '#a8a090' : '#c08040', d = raw ? (id === TROUT ? '#5a7a4a' : '#7a7468') : '#7a4a20'; blob(c, [[6, 32], [18, 20], [40, 19], [50, 32], [40, 45], [18, 44]]); blob(d, [[48, 32], [60, 20], [60, 44]]); if (id === TROUT) { g.fillStyle = '#e88a8a'; g.fillRect(14, 30, 30, 4); } g.fillStyle = '#111'; g.beginPath(); g.arc(14, 29, 2, 0, 7); g.fill(); break; }
+    case GREENHOUSE_KIT: { g.fillStyle = '#7a5030'; g.fillRect(8, 50, 48, 6); g.fillStyle = 'rgba(170,220,240,.75)'; g.beginPath(); g.moveTo(10, 50); g.lineTo(10, 26); g.lineTo(32, 10); g.lineTo(54, 26); g.lineTo(54, 50); g.closePath(); g.fill(); g.strokeStyle = '#5a3a20'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(32, 10); g.lineTo(32, 50); g.moveTo(10, 34); g.lineTo(54, 34); g.stroke(); g.fillStyle = '#4aa040'; for (const x of [18, 26, 40, 46]) { g.beginPath(); g.arc(x, 46, 3, 0, 7); g.fill(); } break; }
     case GATE_STONE: { blob('#8a8e98', [[18, 58], [46, 58], [50, 20], [32, 6], [14, 20]]); const gr = g.createRadialGradient(32, 34, 2, 32, 34, 13); gr.addColorStop(0, '#e8fbff'); gr.addColorStop(0.5, '#5ad8ff'); gr.addColorStop(1, 'rgba(60,120,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(32, 34, 13, 0, 7); g.fill(); break; }
     case MAP: { blob('#e8dcb8', [[8, 12], [24, 8], [40, 12], [56, 8], [56, 52], [40, 56], [24, 52], [8, 56]]); g.strokeStyle = '#a89870'; g.lineWidth = 1; for (const x of [24, 40]) { g.beginPath(); g.moveTo(x, 10); g.lineTo(x, 54); g.stroke(); } g.fillStyle = '#6aa860'; g.beginPath(); g.ellipse(22, 28, 9, 7, 0, 0, 7); g.fill(); g.fillStyle = '#5a8ad8'; g.beginPath(); g.ellipse(42, 40, 8, 6, 0.4, 0, 7); g.fill(); g.strokeStyle = '#c03030'; g.lineWidth = 3; g.beginPath(); g.moveTo(34, 20); g.lineTo(40, 26); g.moveTo(40, 20); g.lineTo(34, 26); g.stroke(); break; }
     case EGG: case FRIED_EGG: if (id === EGG) { g.fillStyle = '#f4ecd8'; g.beginPath(); g.ellipse(32, 34, 14, 19, 0, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(27, 27, 4, 6, -0.4, 0, 7); g.fill(); } else { blob('#fbfbf4', [[10, 30], [20, 14], [42, 12], [56, 28], [48, 50], [22, 52]]); g.fillStyle = '#f4b820'; g.beginPath(); g.arc(32, 32, 10, 0, 7); g.fill(); } break;
@@ -1864,7 +1867,7 @@ function invCat(id) {
   const it = IT[id];
   if (it?.armor || it?.acc) return 'armor';
   if (it?.weapon || it?.kind === 'bow' || id === ARROW) return 'weapons';
-  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN || id === MAP || id === GATE_STONE) return 'tools';
+  if (it?.tool || id === CAN || id === BLUEPRINT || id === FISH_ROD || id === LANTERN || id === MAP || id === GATE_STONE || id === GREENHOUSE_KIT) return 'tools';
   if ((id >= SEED0 && id < SEED0 + 10) || (id >= PRODUCE0 && id < PRODUCE0 + 10) || id === SAPLING || id === FLOWER_R || id === FLOWER_Y) return 'farming';
   if (it?.food !== undefined) return 'food';
   if (it?.rune || it?.use || id === LIFE_CRYSTAL || id === ESSENCE || id === STR_TONIC || id === DEF_TONIC) return 'magic';
@@ -2093,7 +2096,7 @@ function tickFarm(dt) {
     const [x, y, z] = k.split(',').map(Number), id = getBlock(x, y, z);
     if (!ticks(id)) { ticking.delete(k); continue; }
     if (isCrop(id)) {
-      const below = getBlock(x, y - 1, z), stageChance = 3 / (CROP_DAYS[cropOf(id)] * (DAY_SECS + NIGHT_SECS)), chance = (below === WET_FARMLAND ? stageChance : below === FARMLAND ? stageChance / 4 : 0) * SEASONS[seasonOf()][2];
+      const below = getBlock(x, y - 1, z), stageChance = 3 / (CROP_DAYS[cropOf(id)] * (DAY_SECS + NIGHT_SECS)), chance = (below === WET_FARMLAND ? stageChance : below === FARMLAND ? stageChance / 4 : 0) * (underGlass(x, y, z) ? 1.15 : SEASONS[seasonOf()][2]);
       if (Math.random() < chance) setBlock(x, y, z, cropId(cropOf(id), stageOf(id) + 1));
     } else if (id === SAPLING) {
       const below = getBlock(x, y - 1, z); if ((below === GRASS || below === DIRT || below === LUSH_GRASS) && Math.random() < 1 / 150) growTree(x, y, z);
@@ -2107,6 +2110,7 @@ function forwardFlat() { const d = new THREE.Vector3(); camera.getWorldDirection
 function useAt(hit) {
   const id = hit.id;
   if (selId() === GATE_STONE && hit.n[1] === 1) { placeGate(hit.x, hit.y + 1, hit.z); return; }
+  if (selId() === GREENHOUSE_KIT && hit.n[1] === 1) { buildGreenhouse(hit.x, hit.y, hit.z); return; }
   if (isDoor(id)) {
     const by = doorTop(id) ? hit.y - 1 : hit.y, b = getBlock(hit.x, by, hit.z), open = doorOpen(b) ? 0 : 1, ax = doorAxis(b);
     setBlock(hit.x, by, hit.z, doorId(ax, open, 0)); if (isDoor(getBlock(hit.x, by + 1, hit.z))) setBlock(hit.x, by + 1, hit.z, doorId(ax, open, 1));
@@ -2136,7 +2140,7 @@ function useAt(hit) {
     return;
   }
   if (sel >= SEED0 && sel < SEED0 + 10) {
-    if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR && !S.creative && !CROP_SEASONS[sel - SEED0].includes(seasonOf())) { toast(`${CROPS[sel - SEED0].name} can only be planted in ${CROP_SEASONS[sel - SEED0].map(i => SEASONS[i][0]).join(' and ')}. It's ${SEASONS[seasonOf()][0]} now.`); sfx('deny'); return; }
+    if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR && !S.creative && !CROP_SEASONS[sel - SEED0].includes(seasonOf()) && !underGlass(hit.x, hit.y + 1, hit.z)) { toast(`${CROPS[sel - SEED0].name} can only be planted outdoors in ${CROP_SEASONS[sel - SEED0].map(i => SEASONS[i][0]).join(' and ')}. It's ${SEASONS[seasonOf()][0]} now: plant it in a greenhouse instead.`); sfx('deny'); return; }
     if ((id === FARMLAND || id === WET_FARMLAND) && hit.n[1] === 1 && getBlock(hit.x, hit.y + 1, hit.z) === AIR) { takeItem(sel); setBlock(hit.x, hit.y + 1, hit.z, cropId(sel - SEED0, 0)); S.rec.planted++; sfx('place'); }
     else toast('Plant seeds on farmland (till grass or dirt with a hoe)');
     return;
@@ -3117,6 +3121,27 @@ function swiftTravel(from, to) {
   if (fade && !renderer.xr.isPresenting) { fade.style.background = '#0a2040'; fade.style.transition = 'opacity .45s'; fade.classList.remove('hidden'); requestAnimationFrame(() => fade.style.opacity = 1); setTimeout(() => { go(); setTimeout(() => { fade.style.opacity = 0; setTimeout(() => { fade.classList.add('hidden'); fade.style.background = '#02030a'; }, 600); }, 450); }, 500); }
   else go();
 }
+// greenhouse: 7x7 glass house in front of you, door gap facing you, 5x5 watered plot inside
+function buildGreenhouse(tx, gy, tz) {
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), ax = Math.abs(fx) > Math.abs(fz) ? Math.sign(fx) : 0, az = ax ? 0 : Math.sign(fz);
+  const cx = tx + ax * 3, cz = tz + az * 3; // the door side is the one nearest you
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+    const x = cx + dx, z = cz + dz, g = getBlock(x, gy, z);
+    if (!B[g]?.solid || g === LEAVES) { toast('Find flatter ground: a greenhouse needs a level 7x7 spot'); sfx('deny'); return; }
+    for (let y = gy + 1; y <= gy + 4; y++) { const b = getBlock(x, y, z); if (b && !B[b].cross && b !== LEAVES) { toast('Not enough room: clear a 7x7 space, 5 blocks tall'); sfx('deny'); return; } }
+  }
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+    const x = cx + dx, z = cz + dz, edge = Math.abs(dx) === 3 || Math.abs(dz) === 3, corner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+    setBlock(x, gy, z, edge ? PLANKS : dx === 0 && dz === 0 ? WATER : WET_FARMLAND);
+    for (let y = gy + 1; y <= gy + 3; y++) setBlock(x, y, z, corner ? LOG : edge ? GLASS : AIR);
+    setBlock(x, gy + 4, z, GLASS);
+  }
+  // doorway on the side facing you
+  const dx0 = -ax * 3, dz0 = -az * 3; setBlock(cx + dx0, gy + 1, cz + dz0, AIR); setBlock(cx + dx0, gy + 2, cz + dz0, AIR);
+  setBlock(cx, gy + 4, cz, LAMP);
+  takeItem(GREENHOUSE_KIT, 1); S.rec.greenhouses = (S.rec.greenhouses || 0) + 1;
+  toast('🌱 Greenhouse built! Anything planted under its glass roof grows all year, even in winter.'); sfx('craft'); saveGame();
+}
 function placeGate(x, y, z) {
   const axis = Math.abs(Math.sin(P.yaw)) > Math.abs(Math.cos(P.yaw)) ? 'z' : 'x';
   const at = (a, b) => axis === 'x' ? [x + a, z + b] : [x + b, z + a];
@@ -3943,7 +3968,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
