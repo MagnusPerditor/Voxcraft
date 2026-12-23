@@ -53,7 +53,13 @@
   .tb.mid{width:64px;height:64px}
   .tb.sm{width:46px;height:46px;border-radius:12px;font-size:20px}
   .touchmode #hotbar{transform:translateX(-50%) scale(.8);transform-origin:50% 100%;pointer-events:auto;bottom:4px}
-  .touchmode #menuCanvas{width:min(1024px,96vw,calc(94vh * 1024 / 720))}
+  /* phones: the menu fills the screen width and scrolls, instead of shrinking to fit the short screen */
+  .touchmode #menuWrap{position:fixed;inset:0;z-index:20;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(4,6,12,.55);touch-action:pan-x pan-y;overscroll-behavior:contain}
+  .touchmode #menuCanvas{position:relative;left:auto;top:auto;transform:none;display:block;margin:0 auto;width:var(--mw,min(100vw,1024px));border-radius:0;box-shadow:none;touch-action:pan-x pan-y}
+  #menuZoom{display:none}
+  body:not(.touchmode) #menuWrap{display:contents}
+  body:not(.touchmode) #menuWrap.hidden #menuCanvas{display:none}
+  .touchmode #menuZoom{display:flex;position:fixed;right:10px;bottom:10px;z-index:21;align-items:center;gap:6px;background:rgba(20,30,48,.92);border:1px solid #5a7aa8;color:#e8f2ff;border-radius:22px;padding:9px 14px;font:600 14px system-ui}
   .touchmode .desk,.touchmode #vrBtn2,.touchmode #vrbtn{display:none!important}
   .touchmode #hud{z-index:13}
   .touchmode #hotbar{left:calc(50% - 40px)}
@@ -131,7 +137,7 @@
   <div class="tb sm" id="tPause" style="right:12px;top:12px">⏸</div>
   <div class="tb sm" id="tFly" style="right:192px;top:12px;display:none">🕊</div>
 </div>
-<canvas id="menuCanvas" width="1024" height="720" class="hidden"></canvas>
+<div id="menuWrap" class="hidden"><canvas id="menuCanvas" width="1024" height="720"></canvas><div id="menuZoom">🔍 <span id="menuZoomTxt">Bigger</span></div></div>
 <button id="vrbtn" class="hidden">Enter VR</button>
 
 <script type="module">
@@ -1425,6 +1431,10 @@ function craft(r) {
 // =====================================================================
 const menuCv = $('menuCanvas'), mctx = menuCv.getContext('2d'), MW = 1024, MH = 720;
 const menuTex = new THREE.CanvasTexture(menuCv); menuTex.colorSpace = THREE.SRGBColorSpace;
+const MENU_ZOOMS = [1, 1.3, 1.6]; let menuZoomI = 0;
+function applyMenuZoom() { const z = MENU_ZOOMS[menuZoomI]; menuCv.style.setProperty('--mw', z === 1 ? 'min(100vw, 1024px)' : `${Math.round(z * 100)}vw`); $('menuZoomTxt').textContent = menuZoomI === MENU_ZOOMS.length - 1 ? 'Fit screen' : 'Bigger'; }
+function showMenuDom(on) { const w = $('menuWrap'); w.classList.toggle('hidden', !on); if (on && TOUCH) { applyMenuZoom(); w.scrollTop = 0; w.scrollLeft = 0; } }
+$('menuZoom').addEventListener('click', e => { e.stopPropagation(); menuZoomI = (menuZoomI + 1) % MENU_ZOOMS.length; applyMenuZoom(); });
 let invPage = 0, paletteOn = true, menuRects = [], recipeScroll = 0, menuHover = [-1, -1];
 const VISIBLE_RECIPES = 9;
 function mbtn(g, x, y, w, h, label, fn, enabled = true, active = false, fs = 17) {
@@ -1913,8 +1923,8 @@ function setMenu(open) {
     if (renderer.xr.isPresenting) {
       const hp = new THREE.Vector3(), hd = new THREE.Vector3(); camera.getWorldPosition(hp); camera.getWorldDirection(hd); hd.y = 0; hd.normalize();
       menuMesh.position.copy(hp).addScaledVector(hd, 0.95); menuMesh.position.y -= 0.12; menuMesh.lookAt(hp.x, menuMesh.position.y, hp.z); menuMesh.visible = true;
-    } else { menuCv.classList.remove('hidden'); document.exitPointerLock?.(); }
-  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.gateView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; menuCv.classList.add('hidden'); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
+    } else { showMenuDom(true); document.exitPointerLock?.(); }
+  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.gateView = null; S.questView = null; S.questLog = false; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; showMenuDom(false); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
 }
 menuCv.addEventListener('mousemove', e => { const r = menuCv.getBoundingClientRect(); menuHover = [(e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height]; drawMenu(); });
 menuCv.addEventListener('mousedown', e => { e.stopPropagation(); const r = menuCv.getBoundingClientRect(); menuClick((e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height); });
@@ -2537,7 +2547,7 @@ async function enterVR() {
   try {
     xrSession = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
     await renderer.xr.setSession(xrSession);
-    S.playing = true; $('start').classList.add('hidden'); $('hud').classList.add('hidden'); menuCv.classList.add('hidden'); if (S.menuOpen) setMenu(false);
+    S.playing = true; $('start').classList.add('hidden'); $('hud').classList.add('hidden'); showMenuDom(false); if (S.menuOpen) setMenu(false);
     lastHead = null; P.rigYaw = P.yaw; $('vrbtn').textContent = 'Exit VR'; drawHotbar();
     xrSession.addEventListener('end', () => { xrSession = null; $('vrbtn').textContent = 'Enter VR'; camera.position.set(0, 1.62, 0); P.yaw = P.rigYaw; saveGame(); pause(); });
   } catch (e) { alert('Could not start VR: ' + e.message); }
