@@ -86,7 +86,7 @@
     <div class="touchhelp">Left thumb: walk (push all the way to run) · Right thumb: drag to look, tap to use, hold to mine<br>Buttons: Jump · Mine / attack · Use / place / eat · Sneak · 🎒 inventory · 👤 character · ⏸ pause · tap the hotbar to pick a slot</div>
     <div class="cols desk">
       <div><h3>Quest 2</h3><table>
-        <tr><td>Left stick</td><td>Walk · click it to sneak (fly in Creative)</td></tr>
+        <tr><td>Left stick</td><td>Walk · click it to sneak (fly in Creative; or double-tap A)</td></tr>
         <tr><td>Right stick</td><td>Snap turn · up/down while flying</td></tr>
         <tr><td>A</td><td>Jump / swim up</td></tr>
         <tr><td>Right trigger</td><td>Place block / use door, bed, table</td></tr>
@@ -98,7 +98,7 @@
       </table></div>
       <div><h3>Desktop</h3><table>
         <tr><td>WASD + mouse</td><td>Move and look</td></tr>
-        <tr><td>Space</td><td>Jump · fly up</td></tr>
+        <tr><td>Space</td><td>Jump · fly up · double-tap to fly (Creative)</td></tr>
         <tr><td>Shift (hold)</td><td>Sneak · fly down</td></tr>
         <tr><td>Ctrl</td><td>Sprint</td></tr>
         <tr><td>Left mouse (hold)</td><td>Mine block / attack</td></tr>
@@ -2176,6 +2176,13 @@ function movePlayer(dx, dy, dz) {
 }
 let vrSneak = false;
 function supported(x, z) { const y = Math.floor(P.pos.y - 0.05); for (const [ox, oz] of [[-0.29, -0.29], [0.29, -0.29], [-0.29, 0.29], [0.29, 0.29]]) if (B[getBlock(Math.floor(x + ox), y, Math.floor(z + oz))].solid) return true; return false; }
+// Creative: double-tap jump to start or stop flying (like Minecraft)
+let lastJumpTap = -9;
+function jumpTap() {
+  if (!S.creative) return; const now = performance.now() / 1000;
+  if (now - lastJumpTap < 0.32) { S.fly = !S.fly; lastJumpTap = -9; if (S.fly) P.vel.y = 0; toast(S.fly ? '🕊 Flying (double-tap jump again or land to stop)' : 'Walking'); }
+  else lastJumpTap = now;
+}
 function physics(dt, move, jump, flyUp) {
   if (P.sneak !== move.sneak) { P.sneak = move.sneak; drawHotbar(); }
   P.crouch = clamp((P.crouch || 0) + (P.sneak ? dt : -dt) * 6, 0, 1);
@@ -2184,7 +2191,7 @@ function physics(dt, move, jump, flyUp) {
   if ((move.sprint && (move.x || move.z)) || (P.inWater && (move.x || move.z))) spend(dt * (move.sprint ? 0.04 : 0.02));
   if (S.energy <= 0) move.sprint = false;
   const slow = tired() * swingSlow * (S.slowT > 0 && !S.fly ? 0.45 : 1) * (S.buffs.haste > 0 ? 1.4 : 1) * (1 + accBonus('spd'));
-  const speed = (S.fly ? 10 : P.inWater ? 2.6 : move.sneak ? 1.9 : move.sprint ? 5.8 : 4.3) * slow;
+  const speed = (S.fly ? (move.sprint ? 20 : 10) : P.inWater ? 2.6 : move.sneak ? 1.9 : move.sprint ? 5.8 : 4.3) * slow;
   let dx = (move.x * speed + P.kb.x) * dt, dz = (move.z * speed + P.kb.z) * dt;
   if (move.sneak && P.onGround && !P.inWater) { if (!supported(P.pos.x + dx, P.pos.z)) dx = 0; if (!supported(P.pos.x + dx, P.pos.z + dz)) dz = 0; } // sneaking never walks off a ledge
   P.kb.multiplyScalar(Math.max(0, 1 - dt * 6));
@@ -2199,6 +2206,7 @@ function physics(dt, move, jump, flyUp) {
     const l = Math.hypot(move.x, move.z) || 1;
     if (!collides(P.pos.x + move.x / l * 0.35, P.pos.y + 1.05, P.pos.z + move.z / l * 0.35)) P.vel.y = JUMP;
   }
+  if (S.fly && P.onGround && flyUp < 0) { S.fly = false; toast('Landed'); } // flying down onto the ground ends the flight
   if (P.onGround && vyBefore < -15 && !S.fly && !P.inWater) hurtPlayer((-vyBefore - 14) * 0.9, null, 'fall');
   if (P.pos.y < -10) respawn();
 }
@@ -2861,6 +2869,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && S.menuOpen) setMenu(false);
   if (e.code === 'KeyF' && S.creative) { S.fly = !S.fly; toast(S.fly ? 'Flying' : 'Walking'); }
   if (/^Digit[1-9]$/.test(e.code)) { S.sel = +e.code.slice(5) - 1; drawHotbar(); }
+  if (e.code === 'Space' && !e.repeat && S.playing && !S.menuOpen) jumpTap();
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -2924,7 +2933,7 @@ if (TOUCH) {
   T_IN.onReset = clearTouches;
   window.addEventListener('blur', () => T_IN.reset()); document.addEventListener('visibilitychange', () => { if (document.hidden) T_IN.reset(); });
   const hold = (id, on, off) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (err) {} audio(); buzz(); el.classList.add('on'); on(); }); const up = e => { el.classList.remove('on'); off && off(); touchUI(); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); };
-  hold('tJump', () => T_IN.jump = true, () => T_IN.jump = false);
+  hold('tJump', () => { T_IN.jump = true; jumpTap(); }, () => T_IN.jump = false);
   hold('tMine', () => mouseBreak = true, () => mouseBreak = false);
   hold('tUse', () => { T_IN.use = true; mouseUse = true; useRepeat = 0.35; }, () => mouseUse = false);
   hold('tSneak', () => { if (S.fly) T_IN.down = true; else { T_IN.sneak = !T_IN.sneak; toast(T_IN.sneak ? 'Sneaking: creatures notice you less' : 'Walking'); } }, () => T_IN.down = false);
@@ -4480,7 +4489,7 @@ function frame() {
         if (S.fly && Math.abs(ay) > 0.3) flyUp = -ay;
         if (Math.abs(ax) > 0.7 && !snapLatch) { snapLatch = true; P.rigYaw -= Math.sign(ax) * Math.PI / 6; }
         if (Math.abs(ax) < 0.3) snapLatch = false;
-        if (bt[4]) jump = true;
+        if (bt[4]) jump = true; if (edge(4)) jumpTap();
         if (edge(5)) { S.sel = (S.sel + 1) % 9; drawHotbar(); }
         if (bt[1]) wantBreak = true;
         triggerHeld = bt[0] && !S.menuOpen;
