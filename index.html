@@ -2343,10 +2343,39 @@ function breakAt(x, y, z) {
   else { addItem(dropOf(id), 1); gotId = dropOf(id); }
   if (gotId != null) itemPop(x, y, z, gotId);
   if ((id === LOG || id === PALM_LOG) && tool && tool.tool === 'axe') fellTree(x, y, z);
+  else if (id === LOG || id === PALM_LOG) { const n = dropOrphanLeaves(x, y, z); if (n > 4) leafDropToast += n; }
   const above = getBlock(x, y + 1, z);
   if (B[above].cross || above === TORCH || (isDoor(above) && !doorTop(above))) breakAt(x, y + 1, z);
   sfx(plantish ? 'pluck' : 'break');
 }
+// leaves that no longer have a log within 4 blocks (through other leaves) fall off, Minecraft-style
+const leafQueue = [];
+const isLeaf = id => id === LEAVES || id === PALM_LEAVES, isLog = id => id === LOG || id === PALM_LOG;
+function dropOrphanLeaves(cx, cy, cz, cut = []) {
+  const R = 7, lo = cy - 4, hi = cy + 14, dist = new Map(), q = [], key = (x, y, z) => x + ',' + y + ',' + z, leaves = [];
+  for (let y = lo; y <= hi; y++) for (let z = cz - R; z <= cz + R; z++) for (let x = cx - R; x <= cx + R; x++) {
+    const id = getBlock(x, y, z);
+    if (isLog(id)) { dist.set(key(x, y, z), 0); q.push([x, y, z]); } else if (isLeaf(id)) leaves.push([x, y, z]);
+  }
+  if (!leaves.length) return 0;
+  for (let h = 0; h < q.length; h++) { // spread support from every remaining log through the leaves
+    const [x, y, z] = q[h], d = dist.get(key(x, y, z)); if (d >= 4) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy, nz = z + dz, k = key(nx, ny, nz); if (dist.has(k) || ny < lo || ny > hi || Math.abs(nx - cx) > R || Math.abs(nz - cz) > R || !isLeaf(getBlock(nx, ny, nz))) continue; dist.set(k, d + 1); q.push([nx, ny, nz]); }
+  }
+  const orphans = leaves.filter(([x, y, z]) => !dist.has(key(x, y, z))).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy, a[2] - cz) - Math.hypot(b[0] - cx, b[1] - cy, b[2] - cz));
+  orphans.forEach(([x, y, z], i) => leafQueue.push({ x, y, z, t: 0.15 + Math.min(1.6, i * 0.025) + Math.random() * 0.15 }));
+  return orphans.length;
+}
+function tickLeafQueue(dt) {
+  for (let i = leafQueue.length - 1; i >= 0; i--) {
+    const L = leafQueue[i]; L.t -= dt; if (L.t > 0) continue; leafQueue.splice(i, 1);
+    const id = getBlock(L.x, L.y, L.z); if (!isLeaf(id)) continue;
+    setBlock(L.x, L.y, L.z, AIR); chips(id, L.x, L.y, L.z, 4, { spread: 0.8, up: 0.3, size: 0.09, life: 1.6 });
+    addItem(LEAVES, 1); if (Math.random() < 0.06) addItem(SAPLING, 1); if (Math.random() < 0.03) addItem(STICK, 1);
+  }
+  if (leafQueue.length === 0 && leafDropToast) { toast(`🍃 ${leafDropToast} leaves fell`); leafDropToast = 0; }
+}
+let leafDropToast = 0;
 function fellTree(x0, y0, z0) {
   // chop every log connected above the cut, then clear the leaves they held up
   const seen = new Set(), stack = [[x0, y0 + 1, z0]], logs = [];
@@ -2357,13 +2386,7 @@ function fellTree(x0, y0, z0) {
     for (let dy = 0; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dy || dz) stack.push([x + dx, y + dy, z + dz]);
   }
   for (const [x, y, z, lid] of logs) { setBlock(x, y, z, AIR); addItem(lid, 1); chips(lid, x, y, z, 7, { spread: 1.6 }); }
-  const nearLog = (x, y, z) => { for (let dy = -2; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const q = getBlock(x + dx, y + dy, z + dz); if (q === LOG || q === PALM_LOG) return true; } return false; };
-  const leafSeen = new Set();
-  for (const [lx, ly, lz] of logs) for (let dy = -2; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
-    const x = lx + dx, y = ly + dy, z = lz + dz, k = x + ',' + y + ',' + z; if (leafSeen.has(k)) continue; leafSeen.add(k);
-    if ((getBlock(x, y, z) === LEAVES || getBlock(x, y, z) === PALM_LEAVES) && !nearLog(x, y, z)) { setBlock(x, y, z, AIR); if (Math.random() < 0.06) addItem(SAPLING, 1); if (Math.random() < 0.03) addItem(STICK, 1); }
-  }
-  if (logs.length) toast(`Timber! +${logs.length + 1} logs`);
+  const n = dropOrphanLeaves(x0, y0, z0, logs); if (n > 4) leafDropToast += n;
 }
 function growTree(x, y, z) {
   const th = 4 + Math.floor(Math.random() * 3), top = y + th;
@@ -2574,6 +2597,7 @@ function itemPop(x, y, z, id) {
   if (itemPops.length > 10) { const o = itemPops.shift(); scene.remove(o.sp); o.sp.material.map.dispose(); o.sp.material.dispose(); }
 }
 function tickBlockFx(dt) {
+  tickLeafQueue(dt);
   for (const pb of popBoxes) { if (pb.t <= 0) { pb.m.visible = false; continue; } pb.t -= dt; const k = 1 - pb.t / 0.2; pb.m.scale.setScalar(0.86 + k * 0.22); pb.m.material.opacity = 0.45 * (1 - k); }
   const tgt = camera.getWorldPosition(new THREE.Vector3()); tgt.y -= 0.5;
   for (const ip of [...itemPops]) {
@@ -4780,7 +4804,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
