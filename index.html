@@ -195,6 +195,7 @@ const LUSH_GRASS = 80, SANDSTONE = 81, CACTUS = 82, DEAD_BUSH = 83, FERN = 84, P
 // placeable blocks added after the first 100 ids ran out live at 1100+ (crop plants use 1000-1099)
 const BLK2 = 1100, FRIDGE = 1100, COOK_POT = 1101, BEEHIVE = 1102, SPRINKLER = 1103, GOLD_SPRINKLER = 1104;
 const isBlockItem = id => id < 100 || (id >= BLK2 && id < BLK2 + 100);
+const COMPOSTER = 1105, APPLE = 309, SHEARS = 310, BONE_MEAL = 311;
 const HONEY = 300, BEESWAX = 301, HONEY_CAKE = 302, GLAZED_CARROTS = 303, HONEY_TEA = 304, HONEY_TOAST = 305, GARDEN_SOUP = 306, BLUE_RIBBON = 307, RED_RIBBON = 308, ANY_VEG = 399;
 const FARMLAND = 27, WET_FARMLAND = 28, SAPLING = 29, CLAY = 38, CROP0 = 40, SEED0 = 110, PRODUCE0 = 120, HOE = 130, SHOVEL = 131, CAN = 132, CAN_MAX = 16;
 const CROPS = [
@@ -299,6 +300,7 @@ blk(ULTIMA_ORE, 'Bedrock Ultima Ore', { tex: 'ultima_ore', hard: 12, tool: 'pick
 blk(PALM_LEAVES, 'Palm Fronds', { tex: 'palm_leaves', opaque: false, hard: 0.25, drop: LEAVES });
 blk(FARMLAND, 'Farmland', { tex: { top: 'farmland', side: 'dirt', bottom: 'dirt' }, hard: 0.6, tool: 'shovel', drop: DIRT, place: false });
 blk(WET_FARMLAND, 'Watered Farmland', { tex: { top: 'farmland_wet', side: 'dirt', bottom: 'dirt' }, hard: 0.6, tool: 'shovel', drop: DIRT, place: false });
+blk(COMPOSTER, 'Composter', { tex: { top: 'composter_top', side: 'composter_side', bottom: 'planks' }, hard: 1.2, tool: 'axe' });
 blk(FRIDGE, 'Fridge', { tex: { top: 'fridge_top', side: 'fridge_side', bottom: 'fridge_top' }, hard: 2, tool: 'pick' });
 blk(COOK_POT, 'Cooking Pot', { tex: { top: 'pot_top', side: 'pot_side', bottom: 'pot_side' }, opaque: false, hard: 2, tool: 'pick', light: 0.3, shape: [0.12, 0, 0.12, 0.88, 0.72, 0.88], ch: 0.72 });
 blk(BEEHIVE, 'Beehive', { tex: { top: 'hive_top', side: 'hive_side', bottom: 'planks' }, hard: 1.2, tool: 'axe' });
@@ -380,7 +382,7 @@ IT[298].desc = 'Calming and warm'; IT[290].cooked = false;
  [HONEY_TEA, 'Honey Tea', 6, 'mug', '#d89a30'], [HONEY_TOAST, 'Honey Toast', 9, 'toast', '#e8a820'], [GARDEN_SOUP, 'Garden Soup', 10, 'bowl', '#8a9a3a']]
   .forEach(([id, name, food, kind, col]) => { DISHES[id] = { kind, col }; item(id, name, { food, cooked: id !== HONEY }); });
 IT[HONEY_TEA].desc = 'Sweet and soothing'; IT[GARDEN_SOUP].desc = 'Made from any three different vegetables';
-item(BEESWAX, 'Beeswax'); item(BLUE_RIBBON, 'Blue Ribbon', { desc: 'First prize at the Harvest Festival' }); item(RED_RIBBON, 'Red Ribbon', { desc: 'Second prize at the Harvest Festival' }); item(ANY_VEG, 'different vegetables');
+item(BEESWAX, 'Beeswax'); item(APPLE, 'Apple', { food: 4 }); item(SHEARS, 'Shears', { desc: 'Collect leaf blocks and cut leaves fast' }); item(BONE_MEAL, 'Bone Meal', { desc: 'Use on crops, saplings or grass to make them grow' }); item(BLUE_RIBBON, 'Blue Ribbon', { desc: 'First prize at the Harvest Festival' }); item(RED_RIBBON, 'Red Ribbon', { desc: 'Second prize at the Harvest Festival' }); item(ANY_VEG, 'different vegetables');
 
 const isFoodish = id => IT[id]?.food !== undefined || produceCrop(id) >= 0 || id === EGG;
 function extraIcon(g, id) {
@@ -389,6 +391,9 @@ function extraIcon(g, id) {
   if (id === SPRINKLER || id === GOLD_SPRINKLER) { const m = id === SPRINKLER ? '#9aa0aa' : '#ecbe46'; g.strokeStyle = 'rgba(110,180,240,.8)'; g.lineWidth = 3; for (const a of [-1, 1]) { g.beginPath(); g.moveTo(32, 22); g.quadraticCurveTo(32 + a * 18, 4, 32 + a * 28, 30); g.stroke(); } g.fillStyle = m; g.fillRect(26, 26, 12, 30); g.fillRect(18, 52, 28, 8); ell(32, 24, 9, 5, '#4a96e6'); return true; }
   if (id === BEESWAX) { for (const [x, y] of [[22, 24], [42, 24], [32, 40], [12, 40], [52, 40], [22, 56], [42, 56]]) { g.fillStyle = '#f2c84a'; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * 10, y * 0.92 + Math.sin(a) * 10); } g.fill(); g.strokeStyle = '#b88a1c'; g.lineWidth = 2; g.stroke(); } return true; }
   if (id === BLUE_RIBBON || id === RED_RIBBON) { const c = id === BLUE_RIBBON ? '#2a6ad8' : '#d83a3a'; g.fillStyle = c; g.beginPath(); g.moveTo(22, 34); g.lineTo(14, 62); g.lineTo(24, 56); g.lineTo(30, 62); g.lineTo(32, 36); g.fill(); g.beginPath(); g.moveTo(42, 34); g.lineTo(50, 62); g.lineTo(40, 56); g.lineTo(34, 62); g.lineTo(32, 36); g.fill(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ell(32 + Math.cos(a) * 15, 24 + Math.sin(a) * 15, 7, 7, c); } ell(32, 24, 13, 13, '#f4d060'); ell(32, 24, 9, 9, c); return true; }
+  if (id === APPLE) { ell(32, 38, 20, 19, '#d8302a'); ell(26, 32, 6, 5, 'rgba(255,255,255,.35)'); g.fillStyle = '#5a3a1a'; g.fillRect(31, 12, 3, 10); g.fillStyle = '#4a9a3a'; g.beginPath(); g.ellipse(40, 16, 8, 4, -0.5, 0, 7); g.fill(); return true; }
+  if (id === SHEARS) { g.strokeStyle = '#c8ccd4'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(30, 34); g.lineTo(54, 8); g.moveTo(34, 34); g.lineTo(52, 14); g.stroke(); g.strokeStyle = '#c83a3a'; g.lineWidth = 6; for (const [x, y] of [[18, 46], [38, 50]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.stroke(); } return true; }
+  if (id === BONE_MEAL) { ell(32, 46, 22, 10, '#e8e4d8'); ell(32, 40, 16, 10, '#f4f2ea'); ell(32, 34, 9, 6, '#fbfaf6'); for (const [x, y] of [[20, 44], [40, 38], [30, 48]]) ell(x, y, 2, 2, '#cfc9b8'); return true; }
   if (id === ANY_VEG) { g.fillStyle = '#a8783a'; g.beginPath(); g.moveTo(8, 30); g.lineTo(56, 30); g.lineTo(48, 58); g.lineTo(16, 58); g.fill(); for (const [x, y, c] of [[20, 26, '#e8781e'], [32, 22, '#3a8a3a'], [44, 26, '#d8402a'], [26, 30, '#f2e6c0'], [40, 30, '#6a3a8a']]) ell(x, y, 8, 7, c); return true; }
   return false;
 }
@@ -430,7 +435,7 @@ const RECIPES = [
   { out: [AXE, 1], inp: [[COBBLE, 3], [STICK, 2]], st: TABLE },
   { out: [FURNACE, 1], inp: [[COBBLE, 8]], st: TABLE },
   { out: [DOOR, 1], inp: [[PLANKS, 6]], st: TABLE },
-  { out: [BED, 1], inp: [[PLANKS, 3], [LEAVES, 3]], st: TABLE },
+  { out: [BED, 1], inp: [[PLANKS, 3], [FIBER, 3]], st: TABLE },
   { out: [GLASS, 1], inp: [[SAND, 1]], st: FURNACE },
   { out: [STONE, 1], inp: [[COBBLE, 1]], st: FURNACE },
   { out: [BRICKS, 1], inp: [[CLAY, 2]], st: FURNACE },
@@ -514,6 +519,7 @@ RECIPES.push(
 RECIPES.push({ out: [ROAST_VENISON, 1], inp: [[VENISON, 1]], st: FURNACE }, { out: [RABBIT_STEW, 1], inp: [[RABBIT, 1], [PRODUCE0 + 2, 1], [PRODUCE0 + 8, 1]], st: FURNACE }, { out: [COOKED_PORK, 1], inp: [[ACORN, 6]], st: FURNACE });
 for (const w of EXTRA_WEAPONS) RECIPES.push({ out: [w.id, 1], inp: w.inp, st: FORGE });
 // kitchen, bees and sprinklers
+RECIPES.push({ out: [SHEARS, 1], inp: [[IRON, 2]] }, { out: [COMPOSTER, 1], inp: [[PLANKS, 7]], st: TABLE });
 RECIPES.push({ out: [FRIDGE, 1], inp: [[IRON, 3], [GLASS, 1], [PLANKS, 4]], st: TABLE }, { out: [COOK_POT, 1], inp: [[IRON, 4], [COBBLE, 2]], st: TABLE },
   { out: [BEEHIVE, 1], inp: [[PLANKS, 6], [FIBER, 3]], st: TABLE }, { out: [SPRINKLER, 1], inp: [[COPPER, 2], [IRON, 1]], st: TABLE }, { out: [GOLD_SPRINKLER, 1], inp: [[GOLD, 1], [SILVER, 2], [COPPER, 1]], st: TABLE },
   { out: [HONEY_CAKE, 1], inp: [[PRODUCE0, 2], [HONEY, 1], [EGG, 1]], st: FURNACE }, { out: [GLAZED_CARROTS, 1], inp: [[produceId(10), 2], [HONEY, 1]], st: FURNACE },
@@ -524,7 +530,7 @@ const POT_DISHES = new Set([RABBIT_STEW, CHILI, 285, 287, 288, 295, 296, 297, 29
 for (const r of RECIPES) if (POT_DISHES.has(r.out[0])) r.st = COOK_POT;
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, ...Object.keys(DISHES).map(Number), FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, BEESWAX, BLUE_RIBBON, RED_RIBBON, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, ...Object.keys(DISHES).map(Number), COMPOSTER, APPLE, SHEARS, BONE_MEAL, FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, BEESWAX, BLUE_RIBBON, RED_RIBBON, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -620,6 +626,8 @@ function buildTiles() {
   tile('door_top', (u, v) => { if (u > 0.2 && u < 0.8 && v > 0.22 && v < 0.78) { if (Math.abs(u - 0.5) < 0.025 || Math.abs(v - 0.5) < 0.025) return sh([150, 108, 64], 0.6); return [0, 0, 0, 0]; } return doorC(u, v, true); });
   // treasure chest
   const chestWood = (u, v) => { const row = Math.floor(v * 5), fv = v * 5 - row; let k = 0.62 + 0.18 * nP(u * 2, v) + (row % 2 ? 0.04 : -0.03); if (fv < 0.06) k *= 0.6; return sh([128, 82, 44], k); };
+  tile('composter_side', (u, v) => { const b = Math.min(u, 1 - u); if (b < 0.1) return sh([120, 84, 46], 0.8 + 0.25 * nS(u, v * 3)); return sh([150, 108, 62], (Math.floor(v * 4) % 2 ? 0.92 : 1.02) * (0.88 + 0.2 * nS(u * 2, v * 6)) * ((v * 4) % 1 < 0.08 ? 0.7 : 1)); });
+  tile('composter_top', (u, v) => { const b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.12) return sh([120, 84, 46], 0.85 + 0.2 * nS(u, v)); return mixc([70, 50, 30], [90, 120, 40], nS(u * 3, v * 3)); });
   tile('fridge_side', (u, v) => { const b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.04) return [150, 156, 164]; if (Math.abs(v - 0.36) < 0.012) return [120, 126, 134]; if (u > 0.8 && u < 0.86 && ((v > 0.1 && v < 0.3) || (v > 0.44 && v < 0.72))) return mixc([200, 206, 214], [120, 128, 140], u > 0.83 ? 0.6 : 0); return sh([234, 238, 242], 0.93 + 0.06 * nS(u, v)); });
   tile('fridge_top', (u, v) => { const b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.04) return [150, 156, 164]; return sh([226, 230, 236], 0.93 + 0.06 * nS(u, v)); });
   tile('pot_side', (u, v) => { if (v > 0.9) return mixc([255, 190, 60], [200, 50, 10], nS(u * 2, v) * 1.4 - 0.2); if (v > 0.86) return [30, 26, 24]; if (v > 0.28 && v < 0.35) return sh([96, 98, 106], 0.9 + 0.2 * nS(u, v)); if (v > 0.5 && v < 0.54 && Math.abs((u * 6) % 1 - 0.5) < 0.1) return [120, 122, 130]; return sh([58, 60, 66], 0.8 + 0.3 * nS(u, v)); });
@@ -1255,7 +1263,7 @@ const S = {
   creative: false, fly: false, rd: TOUCH ? 4 : 5, time: 0.08, spawn: null, can: 0, rain: 0, biome: -1, weatherT: 0,
   slots: Array(39).fill(null), sel: 0, cursor: null, // slots 0-8 = hotbar, 9-38 = Backpack
   rec: { villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, statsView: false,
-  acc: [null, null], energy: 20, lastAct: 0, storage: {}, hives: {}, festivals: {}, festView: null, storageView: null, goalsView: false, goalsDone: {}, villageGifts: {}, coins: 25, sleepView: null, shopView: null, quests: [], questsSeen: {}, questView: null, questLog: false,
+  acc: [null, null], energy: 20, lastAct: 0, storage: {}, composters: {}, hives: {}, festivals: {}, festView: null, storageView: null, goalsView: false, goalsDone: {}, villageGifts: {}, coins: 25, sleepView: null, shopView: null, quests: [], questsSeen: {}, questView: null, questLog: false,
   str: 0, defBonus: 0, armorBuff: { head: 0, chest: 0, legs: 0, arms: 0 }, buffs: { might: 0, stone: 0, haste: 0 }, chestView: null,
   hp: 12, maxHp: 12, lastHurt: -99, peaceful: false,
   menuOpen: false, playing: false, off: null, armor: { head: null, chest: null, legs: null, arms: null },
@@ -2307,6 +2315,7 @@ function mineBlocked(id) {
 function breakTime(id) {
   const b = B[id]; if (b.hard === Infinity) return Infinity;
   if (S.creative) return 0.18;
+  if (selId() === SHEARS && countOf(SHEARS) > 0 && (id === LEAVES || id === PALM_LEAVES)) return 0.05;
   const t = heldTool(); return b.hard / (t && t.tool === b.tool ? t.mult : 1);
 }
 function dropOf(id) { const b = B[id]; return b.drop; }
@@ -2315,6 +2324,7 @@ const SHOW = { 23: { lo: 6, hi: 40, giant: 55, gLo: 60, gHi: 130, par: 40 }, 18:
 function weighCrop(c) { const t = SHOW[c], r = Math.random(); return Math.round((Math.random() < 0.04 ? t.gLo + (t.gHi - t.gLo) * r * r : t.lo + (t.hi - t.lo) * Math.pow(r, 1.5)) * 10) / 10; }
 function breakAt(x, y, z) {
   if (getBlock(x, y, z) === CHEST) { openChest(x, y, z); return; }
+  if (getBlock(x, y, z) === COMPOSTER) { const k = `${x},${y},${z}`; if ((S.composters[k] || 0) >= 7) addItem(BONE_MEAL, 1); delete S.composters[k]; }
   if (getBlock(x, y, z) === BEEHIVE) { const k = `${x},${y},${z}`, n = Math.floor(S.hives[k]?.h || 0); if (n) addItem(HONEY, n); delete S.hives[k]; }
   if (getBlock(x, y, z) === STORAGE || getBlock(x, y, z) === FRIDGE) { const k = `${x},${y},${z}`, box = S.storage[k]; if (box) { for (const st of box) if (st) addItem(st.id, st.n); delete S.storage[k]; } }
   const id = getBlock(x, y, z); if (!id || id === WATER || B[id].hard === Infinity) return;
@@ -2339,7 +2349,7 @@ function breakAt(x, y, z) {
     else { addItem(seedId(c), 1); gotId = seedId(c); }
   }
   else if (id === TALLGRASS || id === FERN) { if (Math.random() < 0.3) addItem(FIBER, 1); if (Math.random() < 0.14) { const ok = CROPS.map((_, i) => i).filter(i => CROP_SEASONS[i].includes(seasonOf())), pick = ok.length ? ok[Math.floor(Math.random() * ok.length)] : 0; addItem(seedId(Math.random() < 0.25 ? 0 : pick), 1); } }
-  else if (id === LEAVES || id === PALM_LEAVES) { addItem(LEAVES, 1); gotId = LEAVES; if (Math.random() < 0.07) addItem(SAPLING, 1); if (Math.random() < 0.04) addItem(STICK, 1); }
+  else if (id === LEAVES || id === PALM_LEAVES) { gotId = leafDrops(id, tool?.id === SHEARS || selId() === SHEARS); }
   else { addItem(dropOf(id), 1); gotId = dropOf(id); }
   if (gotId != null) itemPop(x, y, z, gotId);
   if ((id === LOG || id === PALM_LOG) && tool && tool.tool === 'axe') fellTree(x, y, z);
@@ -2371,11 +2381,44 @@ function tickLeafQueue(dt) {
     const L = leafQueue[i]; L.t -= dt; if (L.t > 0) continue; leafQueue.splice(i, 1);
     const id = getBlock(L.x, L.y, L.z); if (!isLeaf(id)) continue;
     setBlock(L.x, L.y, L.z, AIR); chips(id, L.x, L.y, L.z, 4, { spread: 0.8, up: 0.3, size: 0.09, life: 1.6 });
-    addItem(LEAVES, 1); if (Math.random() < 0.06) addItem(SAPLING, 1); if (Math.random() < 0.03) addItem(STICK, 1);
+    leafDrops(id, false);
   }
   if (leafQueue.length === 0 && leafDropToast) { toast(`🍃 ${leafDropToast} leaves fell`); leafDropToast = 0; }
 }
 let leafDropToast = 0;
+// leaves drop saplings, sticks and apples; the leaf block itself only with shears (like Minecraft)
+function leafDrops(id, sheared) {
+  if (sheared) { addItem(LEAVES, 1); return LEAVES; }
+  let got = null;
+  if (Math.random() < 0.05) { addItem(SAPLING, 1); got = SAPLING; }
+  if (Math.random() < 0.02) { addItem(STICK, 1 + (Math.random() < 0.5 ? 1 : 0)); got = got ?? STICK; }
+  if (id === LEAVES && Math.random() < 0.006) { addItem(APPLE, 1); got = APPLE; }
+  return got;
+}
+// composter: drop in plant scraps, get bone meal when it fills
+const COMPOST_CH = id => id === LEAVES || id === SAPLING || id === FIBER || seedCrop(id) >= 0 ? 0.3 : produceCrop(id) >= 0 || id === APPLE || id === FLOWER_R || id === FLOWER_Y ? 0.65 : IT[id]?.cooked ? 0.85 : 0;
+function useComposter(x, y, z, sel) {
+  const k = `${x},${y},${z}`, lvl = S.composters[k] || 0;
+  if (lvl >= 7) { addItem(BONE_MEAL, 1); S.composters[k] = 0; toast('🦴 Collected Bone Meal'); sfx('craft'); chips(COMPOSTER, x, y + 0.3, z, 8, { spread: 1, up: 1.5, size: 0.07 }); return true; }
+  const ch = sel != null && countOf(sel) > 0 ? COMPOST_CH(sel) : 0;
+  if (!ch) { toast(`Composter ${lvl}/7 · add leaves, seeds, saplings, crops or food`); sfx('click'); return true; }
+  takeItem(sel, 1); drawHotbar();
+  if (Math.random() < ch) { S.composters[k] = lvl + 1; if (fxOn()) for (let i = 0; i < 6; i++) emit(x + 0.2 + Math.random() * 0.6, y + 1.05, z + 0.2 + Math.random() * 0.6, 0, 0.6 + Math.random() * 0.5, 0, 0.5, 0.85, 0.3, 0.06, 0.8, 1, -1); sfx('pluck'); toast(S.composters[k] >= 7 ? '🦴 The composter is full. Use it to collect Bone Meal' : `Composter ${S.composters[k]}/7`); }
+  else { sfx('click'); }
+  return true;
+}
+// bone meal: grow a crop a stage, maybe grow a sapling into a tree, sprout grass and flowers
+function useBoneMeal(hit) {
+  const { x, y, z, id } = hit, sparkle = (cx, cy, cz) => { if (fxOn()) for (let i = 0; i < 8; i++) emit(cx + Math.random(), cy + Math.random() * 0.8, cz + Math.random(), 0, 0.4, 0, 0.6, 1, 0.45, 0.06, 1, 1, 0, 0.4, 1); };
+  if (isCrop(id)) { if (stageOf(id) >= 3) { toast('That crop is already fully grown'); return true; } setBlock(x, y, z, cropId(cropOf(id), stageOf(id) + 1)); takeItem(BONE_MEAL, 1); sparkle(x, y, z); sfx('pluck'); drawHotbar(); return true; }
+  if (id === SAPLING) { takeItem(BONE_MEAL, 1); sparkle(x, y, z); drawHotbar(); if (Math.random() < 0.45) { setBlock(x, y, z, AIR); growTree(x, y, z); toast('🌳 The sapling grew into a tree!'); sfx('craft'); } else sfx('pluck'); return true; }
+  if (id === GRASS || id === LUSH_GRASS) {
+    takeItem(BONE_MEAL, 1); drawHotbar(); let n = 0;
+    for (let k = 0; k < 14; k++) { const gx = x + Math.round((Math.random() - 0.5) * 6), gz = z + Math.round((Math.random() - 0.5) * 6); for (let gy = y + 2; gy >= y - 2; gy--) { const b = getBlock(gx, gy, gz); if ((b === GRASS || b === LUSH_GRASS) && !getBlock(gx, gy + 1, gz)) { setBlock(gx, gy + 1, gz, Math.random() < 0.18 ? (Math.random() < 0.5 ? FLOWER_R : FLOWER_Y) : TALLGRASS); sparkle(gx, gy + 1, gz); n++; break; } } }
+    sfx('pluck'); return true;
+  }
+  return false;
+}
 function fellTree(x0, y0, z0) {
   // chop every log connected above the cut, then clear the leaves they held up
   const seen = new Set(), stack = [[x0, y0 + 1, z0]], logs = [];
@@ -2644,6 +2687,8 @@ function useAt(hit) {
   if (id === CHEST) { openChest(hit.x, hit.y, hit.z); return; }
   if (id === STORAGE || id === FRIDGE) { S.storageView = `${hit.x},${hit.y},${hit.z}`; setMenu(true); return; }
   if (id === BEEHIVE) { collectHoney(hit.x, hit.y, hit.z); return; }
+  if (id === COMPOSTER) { useComposter(hit.x, hit.y, hit.z, selId()); return; }
+  if (selId() === BONE_MEAL && countOf(BONE_MEAL) > 0 && useBoneMeal(hit)) return;
   if (id === TABLE || id === FURNACE || id === SMELTER || id === FORGE || id === ALCHEMY || id === COOK_POT) { const t = id === FORGE ? TABS.findIndex(tb => tb[1] === 'armor') : TABS.findIndex(tb => tb[1] === id); if (t >= 0) { recipeTab = t; recipeScroll = 0; } setMenu(true); return; }
   const sel = selId(); if (sel == null) return;
   if (countOf(sel) <= 0) { toast(`Out of ${nameOf(sel)}`); sfx('deny'); return; }
@@ -2767,7 +2812,7 @@ function saveGame() {
   try { setTimeout(syncWrite, 0);
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, off: S.off, look: S.look, lookSet: S.lookSet, storage: S.storage, hives: S.hives, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, off: S.off, look: S.look, lookSet: S.lookSet, storage: S.storage, hives: S.hives, composters: S.composters, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2781,7 +2826,7 @@ function loadGame(json) {
   if (s.slots) S.slots = s.slots.map(st => st && valid(st.id) ? st : null);
   else if (s.inv) { for (const [id, n] of s.inv) if (valid(id)) addItem(id, n); } // older saves
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
-  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.hives = s.hives || {}; S.festivals = s.festivals || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
+  S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.hives = s.hives || {}; S.composters = s.composters || {}; S.festivals = s.festivals || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
   S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.gates = s.gates || []; S.gatesKnown = s.gatesKnown || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
   S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null); S.off = s.off && IT[s.off.id]?.kind === 'sword' ? s.off : null; S.look = s.look || null; S.lookSet = !!s.lookSet; try { updateArmLook(); } catch (e) {}
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
@@ -4804,7 +4849,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { useComposter, useBoneMeal, leafDrops, Y: { COMPOSTER, APPLE, SHEARS, BONE_MEAL }, dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
