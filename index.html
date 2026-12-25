@@ -1650,20 +1650,79 @@ function accClick(i) {
   else if (cur) { S.cursor = cur; S.acc[i] = null; }
   drawHotbar(); drawMenu();
 }
+// character appearance
+const LOOK_OPTS = {
+  skin: ['#f6d7c3', '#eac0a0', '#d9a77c', '#c68b5e', '#a86e44', '#8a5532', '#6a3e24', '#4a2a18'],
+  hairCol: ['#1e1a18', '#3a2418', '#5a3a24', '#8a5a2e', '#c08a48', '#e8c878', '#b8462a', '#9a9a9a', '#f2f2f2', '#4a6ad8', '#d84aa8', '#3aa86a'],
+  eyes: ['#2a2a3a', '#5a3a1a', '#3a6ab8', '#3a8a5a', '#7a7a8a', '#9a4ad8'],
+  shirt: ['#3d6fa8', '#c83a3a', '#3a9a4a', '#e8b83a', '#8a4ac8', '#e87a2a', '#2ab8b8', '#e85aa8', '#f2f2f2', '#2a2a32', '#7a5a3a', '#6a8a3a'],
+  pants: ['#3a3f55', '#2a3a6a', '#4a4a4a', '#6a4a2a', '#2a2a2a', '#5a6a3a', '#8a2a2a', '#c8b890', '#3a6a8a', '#e8e8e8'],
+  shoes: ['#4a3424', '#1e1e22', '#f2f2f2', '#c83a3a', '#3a5ac8', '#8a6a3a'],
+  hair: ['Short', 'Long', 'Ponytail', 'Buzz', 'Curly', 'Spiky', 'Bun', 'Bald'],
+  top: ['T-shirt', 'Long sleeves', 'Hoodie', 'Overalls'],
+  extra: ['None', 'Glasses', 'Freckles', 'Beard', 'Bow', 'Headband'],
+};
+const DEFAULT_LOOK = { skin: 2, hairCol: 2, eyes: 0, shirt: 0, pants: 0, shoes: 0, hair: 0, top: 0, extra: 0, armor: true };
+const look = () => ({ ...DEFAULT_LOOK, ...(S.look || {}) });
 function drawAvatar(g, cx, top) {
-  const col = (slot, def) => S.armor[slot] ? METALS[IT[S.armor[slot]].metal].col : def, dark = (slot, def) => S.armor[slot] ? METALS[IT[S.armor[slot]].metal].dark : def;
+  const L = look(), O = LOOK_OPTS, skin = O.skin[L.skin], hc = O.hairCol[L.hairCol], shirt = O.shirt[L.shirt], pants = O.pants[L.pants], shoes = O.shoes[L.shoes], showArm = L.armor !== false;
+  const hasA = slot => showArm && S.armor[slot];
+  const col = (slot, def) => hasA(slot) ? METALS[IT[S.armor[slot]].metal].col : def, dark = (slot, def) => hasA(slot) ? METALS[IT[S.armor[slot]].metal].dark : def;
   const box = (x, y, w, h, c, edge) => { g.fillStyle = c; g.fillRect(x, y, w, h); g.strokeStyle = edge || 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); };
+  const style = O.hair[L.hair], tp = O.top[L.top], helm = hasA('head');
   g.fillStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.ellipse(cx, top + 330, 90, 14, 0, 0, 7); g.fill();
-  box(cx - 36, top + 196, 34, 110, col('legs', '#3a3f55'), dark('legs')); box(cx + 2, top + 196, 34, 110, col('legs', '#3a3f55'), dark('legs'));
-  box(cx - 38, top + 292, 38, 26, '#4a3424'); box(cx, top + 292, 38, 26, '#4a3424');
-  box(cx - 64, top + 82, 26, 104, col('arms', '#d9a77c'), dark('arms')); box(cx + 38, top + 82, 26, 104, col('arms', '#d9a77c'), dark('arms'));
-  box(cx - 64, top + 82, 26, 46, col('chest', '#3d6fa8'), dark('chest')); box(cx + 38, top + 82, 26, 46, col('chest', '#3d6fa8'), dark('chest'));
-  box(cx - 38, top + 80, 76, 118, col('chest', '#3d6fa8'), dark('chest'));
-  box(cx - 30, top + 12, 60, 62, '#d9a77c'); g.fillStyle = '#2a2a3a'; g.fillRect(cx - 18, top + 38, 9, 9); g.fillRect(cx + 9, top + 38, 9, 9); g.fillStyle = '#9a5a40'; g.fillRect(cx - 10, top + 58, 20, 4);
-  if (S.armor.head) { box(cx - 34, top + 4, 68, 30, col('head'), dark('head')); box(cx - 34, top + 4, 12, 52, col('head'), dark('head')); box(cx + 22, top + 4, 12, 52, col('head'), dark('head')); }
-  else { g.fillStyle = '#5a3a24'; g.fillRect(cx - 30, top + 12, 60, 14); }
+  // hair behind the body
+  if (!helm && style === 'Long') box(cx - 34, top + 14, 68, 104, hc);
+  if (!helm && tp === 'Hoodie') box(cx - 36, top + 50, 72, 40, col('chest', shirt), dark('chest'));
+  box(cx - 36, top + 196, 34, 110, col('legs', pants), dark('legs')); box(cx + 2, top + 196, 34, 110, col('legs', pants), dark('legs'));
+  box(cx - 38, top + 292, 38, 26, shoes); box(cx, top + 292, 38, 26, shoes);
+  const sleeve = tp === 'T-shirt' || tp === 'Overalls' ? 46 : 104;
+  box(cx - 64, top + 82, 26, 104, col('arms', skin), dark('arms')); box(cx + 38, top + 82, 26, 104, col('arms', skin), dark('arms'));
+  box(cx - 64, top + 82, 26, sleeve, col('chest', tp === 'Overalls' ? '#f2f2f2' : shirt), dark('chest')); box(cx + 38, top + 82, 26, sleeve, col('chest', tp === 'Overalls' ? '#f2f2f2' : shirt), dark('chest'));
+  if (!hasA('arms') && sleeve < 104) { box(cx - 64, top + 160, 26, 26, skin); box(cx + 38, top + 160, 26, 26, skin); }
+  if (tp === 'Overalls' && !hasA('chest')) { box(cx - 38, top + 80, 76, 118, '#f2f2f2'); box(cx - 30, top + 120, 60, 78, pants); g.fillStyle = pants; g.fillRect(cx - 30, top + 80, 8, 42); g.fillRect(cx + 22, top + 80, 8, 42); g.fillStyle = '#e8c048'; g.fillRect(cx - 28, top + 122, 5, 5); g.fillRect(cx + 23, top + 122, 5, 5); }
+  else { box(cx - 38, top + 80, 76, 118, col('chest', shirt), dark('chest')); if (tp === 'Hoodie' && !hasA('chest')) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(cx - 22, top + 150, 44, 24); g.fillStyle = '#e8e8e8'; g.fillRect(cx - 10, top + 84, 3, 26); g.fillRect(cx + 7, top + 84, 3, 26); } }
+  // head and face
+  box(cx - 30, top + 12, 60, 62, skin);
+  g.fillStyle = '#f4f4f4'; g.fillRect(cx - 20, top + 36, 13, 11); g.fillRect(cx + 7, top + 36, 13, 11);
+  g.fillStyle = O.eyes[L.eyes]; g.fillRect(cx - 15, top + 37, 8, 10); g.fillRect(cx + 12, top + 37, 8, 10);
+  g.fillStyle = '#9a5a40'; g.fillRect(cx - 10, top + 58, 20, 4);
+  const ex = O.extra[L.extra];
+  if (ex === 'Freckles') { g.fillStyle = 'rgba(140,80,40,.6)'; for (const [x, y] of [[-20, 51], [-14, 54], [-23, 56], [14, 51], [20, 54], [11, 56]]) g.fillRect(cx + x, top + y, 3, 3); }
+  if (ex === 'Beard') { g.fillStyle = hc; g.fillRect(cx - 30, top + 50, 8, 24); g.fillRect(cx + 22, top + 50, 8, 24); g.fillRect(cx - 30, top + 62, 60, 14); g.fillStyle = '#9a5a40'; g.fillRect(cx - 10, top + 58, 20, 3); }
+  if (ex === 'Glasses') { g.strokeStyle = '#1a1a1a'; g.lineWidth = 3; g.strokeRect(cx - 23, top + 33, 19, 17); g.strokeRect(cx + 4, top + 33, 19, 17); g.beginPath(); g.moveTo(cx - 4, top + 40); g.lineTo(cx + 4, top + 40); g.stroke(); }
+  if (helm) { box(cx - 34, top + 4, 68, 30, col('head'), dark('head')); box(cx - 34, top + 4, 12, 52, col('head'), dark('head')); box(cx + 22, top + 4, 12, 52, col('head'), dark('head')); }
+  else {
+    g.fillStyle = hc;
+    if (style === 'Short') { g.fillRect(cx - 30, top + 12, 60, 14); g.fillRect(cx - 30, top + 12, 6, 26); g.fillRect(cx + 24, top + 12, 6, 26); }
+    else if (style === 'Long') { g.fillRect(cx - 30, top + 12, 60, 14); g.fillRect(cx - 34, top + 12, 10, 70); g.fillRect(cx + 24, top + 12, 10, 70); }
+    else if (style === 'Ponytail') { g.fillRect(cx - 30, top + 12, 60, 14); g.fillRect(cx - 30, top + 12, 6, 22); g.fillRect(cx + 24, top + 12, 6, 22); g.fillRect(cx + 28, top + 18, 14, 10); g.fillRect(cx + 34, top + 24, 12, 44); }
+    else if (style === 'Buzz') { g.globalAlpha = 0.75; g.fillRect(cx - 30, top + 12, 60, 7); g.globalAlpha = 1; }
+    else if (style === 'Curly') { for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(cx - 30 + i * 10, top + 14, 9, 0, 7); g.fill(); } for (const sx of [-31, 31]) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(cx + sx, top + 24 + j * 9, 7, 0, 7); g.fill(); } }
+    else if (style === 'Spiky') { g.fillRect(cx - 30, top + 12, 60, 10); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(cx - 30 + i * 10, top + 14); g.lineTo(cx - 25 + i * 10, top - 4); g.lineTo(cx - 20 + i * 10, top + 14); g.fill(); } }
+    else if (style === 'Bun') { g.fillRect(cx - 30, top + 12, 60, 14); g.fillRect(cx - 30, top + 12, 6, 22); g.fillRect(cx + 24, top + 12, 6, 22); g.beginPath(); g.arc(cx, top + 4, 13, 0, 7); g.fill(); }
+    if (ex === 'Bow') { g.fillStyle = '#e84a8a'; g.beginPath(); g.moveTo(cx + 14, top + 8); g.lineTo(cx + 2, top); g.lineTo(cx + 2, top + 16); g.fill(); g.beginPath(); g.moveTo(cx + 14, top + 8); g.lineTo(cx + 26, top); g.lineTo(cx + 26, top + 16); g.fill(); g.fillRect(cx + 11, top + 5, 6, 6); }
+    if (ex === 'Headband') { g.fillStyle = '#e83a3a'; g.fillRect(cx - 30, top + 22, 60, 6); }
+  }
   const ap = S.acc.find(a => a && IT[a.id].id === AMULET_WARD); if (ap) { g.fillStyle = IT[ap.id].gem; g.beginPath(); g.arc(cx, top + 92, 6, 0, 7); g.fill(); }
   const held = S.slots[S.sel]; if (held) { g.save(); g.translate(cx + 66, top + 150); g.rotate(-0.5); g.drawImage(getIcon(held.id), -28, -28, 56, 56); g.restore(); }
+}
+function drawLook(g) {
+  const L = look(), O = LOOK_OPTS, set = (k, v) => { S.look = { ...look(), [k]: v }; try { updateArmLook(); } catch (e) {} drawMenu(); };
+  g.fillStyle = '#e8ecf2'; g.font = '700 28px system-ui'; g.fillText('Appearance', 28, 48);
+  mbtn(g, 852, 16, 152, 42, 'Done', () => { S.lookView = false; S.lookSet = true; saveGame(); drawMenu(); });
+  mbtn(g, 690, 16, 150, 42, '🎲 Randomize', () => { const r = k => Math.floor(Math.random() * O[k].length); S.look = { skin: r('skin'), hairCol: Math.random() < 0.8 ? Math.floor(Math.random() * 7) : r('hairCol'), eyes: r('eyes'), shirt: r('shirt'), pants: r('pants'), shoes: r('shoes'), hair: r('hair'), top: r('top'), extra: Math.random() < 0.5 ? 0 : r('extra'), armor: look().armor }; updateArmLook(); drawMenu(); });
+  mbtn(g, 560, 16, 118, 42, 'Reset', () => { S.look = { ...DEFAULT_LOOK }; updateArmLook(); drawMenu(); });
+  g.fillStyle = '#141a26'; g.beginPath(); g.roundRect(28, 80, 330, 610, 16); g.fill();
+  drawAvatar(g, 193, 170);
+  const X = 390; let y = 96;
+  const label = t => { g.fillStyle = '#9fb0c8'; g.font = '600 15px system-ui'; g.fillText(t, X, y + 22); };
+  const swatches = (k, t) => { label(t); O[k].forEach((c, i) => { const x = X + 130 + i * 40; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, 34, 34, 8); g.fill(); g.strokeStyle = i === L[k] ? '#ffd27a' : 'rgba(255,255,255,.15)'; g.lineWidth = i === L[k] ? 3 : 1.5; g.stroke(); menuRects.push({ x, y, w: 34, h: 34, fn: () => set(k, i) }); }); y += 50; };
+  const chooser = (k, t) => { label(t); const n = O[k].length; mbtn(g, X + 130, y, 44, 34, '◀', () => set(k, (L[k] + n - 1) % n), true, false, 15); g.fillStyle = '#1c2230'; g.beginPath(); g.roundRect(X + 180, y, 220, 34, 8); g.fill(); g.fillStyle = '#e8ecf2'; g.font = '600 16px system-ui'; g.textAlign = 'center'; g.fillText(O[k][L[k]], X + 290, y + 23); g.textAlign = 'left'; mbtn(g, X + 406, y, 44, 34, '▶', () => set(k, (L[k] + 1) % n), true, false, 15); g.fillStyle = '#5a6478'; g.font = '13px system-ui'; g.fillText(`${L[k] + 1} of ${n}`, X + 462, y + 22); y += 50; };
+  swatches('skin', 'Skin'); chooser('hair', 'Hair style'); swatches('hairCol', 'Hair colour'); swatches('eyes', 'Eyes');
+  chooser('top', 'Top'); swatches('shirt', 'Shirt colour'); swatches('pants', 'Pants colour'); swatches('shoes', 'Shoes'); chooser('extra', 'Extra');
+  label('Show armour'); mbtn(g, X + 130, y, 150, 34, L.armor !== false ? '✓ Shown' : 'Hidden', () => set('armor', L.armor === false), true, L.armor !== false, 15);
+  g.fillStyle = '#5a6478'; g.font = '13px system-ui'; g.fillText('Hiding armour only changes how you look. It still protects you.', X + 292, y + 22);
 }
 function drawStats(g) {
   const hovIn = (x, y, w, h) => menuHover[0] >= x && menuHover[0] <= x + w && menuHover[1] >= y && menuHover[1] <= y + h;
@@ -1677,6 +1736,7 @@ function drawStats(g) {
   mbtn(g, 852, 16, 152, 42, '← Inventory', () => { S.statsView = false; drawMenu(); });
   mbtn(g, 700, 16, 140, 42, 'Goals', () => { S.goalsView = true; drawMenu(); });
   mbtn(g, 238, 16, 140, 42, '🗺 Map', () => openMap());
+  mbtn(g, 28, 640, 300, 40, '✏ Edit appearance', () => { S.lookView = true; drawMenu(); });
   mbtn(g, 392, 16, 140, 42, '📖 Journal', () => { S.journal = 'bestiary'; drawMenu(); });
   mbtn(g, 546, 16, 140, 42, `Quests (${S.quests.length})`, () => { S.questLog = true; drawMenu(); });
   // equipment around the avatar
@@ -1895,6 +1955,7 @@ function drawMenu() {
   if (S.shopView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(16,14,10,0.97)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a6a30'; g.lineWidth = 3; g.stroke(); drawShop(g); menuTex.needsUpdate = true; return; }
   if (S.goalsView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawGoals(g); menuTex.needsUpdate = true; return; }
   if (S.storageView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(22,16,10,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawStorage(g); menuTex.needsUpdate = true; return; }
+  if (S.lookView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawLook(g); menuTex.needsUpdate = true; return; }
   if (S.statsView && !S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(13,17,27,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); drawStats(g); menuTex.needsUpdate = true; return; }
   if (S.chestView) { g.clearRect(0, 0, MW, MH); g.fillStyle = 'rgba(22,16,10,0.96)'; g.beginPath(); g.roundRect(0, 0, MW, MH, 24); g.fill(); g.strokeStyle = '#8a6a30'; g.lineWidth = 3; g.stroke(); drawChest(g); menuTex.needsUpdate = true; return; }
   stations = nearStations();
@@ -2104,7 +2165,7 @@ function setMenu(open) {
       const hp = new THREE.Vector3(), hd = new THREE.Vector3(); camera.getWorldPosition(hp); camera.getWorldDirection(hd); hd.y = 0; hd.normalize();
       menuMesh.position.copy(hp).addScaledVector(hd, 0.95); menuMesh.position.y -= 0.12; menuMesh.lookAt(hp.x, menuMesh.position.y, hp.z); menuMesh.visible = true;
     } else { showMenuDom(true); document.exitPointerLock?.(); }
-  } else { S.storageView = null; S.goalsView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.gateView = null; S.questView = null; S.questLog = false; S.festView = null; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; showMenuDom(false); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
+  } else { S.storageView = null; S.goalsView = false; S.lookView = false; S.shopView = null; S.sleepView = null; S.journal = null; S.mapView = false; S.gateView = null; S.questView = null; S.questLog = false; S.festView = null; if (S.chestView) takeChest(); if (S.cursor) { const c = S.cursor; S.cursor = null; if (!S.creative && addItem(c.id, c.n)) {} } menuMesh.visible = false; showMenuDom(false); if (!renderer.xr.isPresenting && S.playing && !TOUCH) renderer.domElement.requestPointerLock?.(); }
 }
 menuCv.addEventListener('mousemove', e => { const r = menuCv.getBoundingClientRect(); menuHover = [(e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height]; drawMenu(); });
 menuCv.addEventListener('mousedown', e => { e.stopPropagation(); const r = menuCv.getBoundingClientRect(); menuClick((e.clientX - r.left) * MW / r.width, (e.clientY - r.top) * MH / r.height); });
@@ -2680,7 +2741,7 @@ function saveGame() {
   try { setTimeout(syncWrite, 0);
     const d = {}; for (const [k, m] of diffs) d[k] = [...m];
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, off: S.off, storage: S.storage, hives: S.hives, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
+      v: 1, savedAt: Date.now(), device: deviceLabel(), ach: S.ach || {}, explored: [...(S.explored || [])], energy: S.energy, off: S.off, look: S.look, lookSet: S.lookSet, storage: S.storage, hives: S.hives, festivals: S.festivals, goalsDone: S.goalsDone, villageGifts: S.villageGifts, coins: S.coins, quests: S.quests, questsSeen: S.questsSeen, gates: S.gates || [], gatesKnown: S.gatesKnown || {}, rep: S.rep || {}, mayor: !!S.mayor, settlers: S.settlers || [], lastSettlerDay: S.lastSettlerDay, pets: petTick.restored ? mobs.filter(m => m.pet).map(m => ({ type: m.type, name: m.pet.name })) : (S.pets || []), hens: (() => { for (const m of mobs) if (m.hen && !m.henRec) { m.henRec = { x: m.home.x, y: m.home.y, z: m.home.z, eggs: 0, live: m }; (S.hens = S.hens || []).push(m.henRec); } for (const m of mobs) if (m.henRec) { m.henRec.eggs = m.hen.eggs; } return (S.hens || []).map(h => ({ x: h.x, y: h.y, z: h.z, eggs: h.eggs || 0 })); })(), acc: S.acc, rec: S.rec, str: S.str, defBonus: S.defBonus, armorBuff: S.armorBuff, buffs: S.buffs, hp: S.hp, peaceful: S.peaceful, armor: S.armor, diffs: d, pos: P.pos.toArray(), yaw: P.yaw, spawn: S.spawn.toArray(), slots: S.slots, maxHp: S.maxHp, sel: S.sel,
       time: S.time, creative: S.creative, rd: S.rd, can: S.can,
     }));
   } catch (e) { toast('Could not save: ' + e.message); }
@@ -2696,7 +2757,7 @@ function loadGame(json) {
   S.rec = Object.assign({ villages: [], kills: {}, chests: 0, mined: 0, placed: 0, crafted: 0, deaths: 0, days: 0, harvested: 0, planted: 0, ate: 0, slept: 0, ancient: 0, caves: 0, got: {} }, s.rec || {}); S.rec.got = S.rec.got || {};
   S.energy = s.energy ?? 20; S.storage = s.storage || {}; S.hives = s.hives || {}; S.festivals = s.festivals || {}; S.goalsDone = s.goalsDone || {}; S.villageGifts = s.villageGifts || {}; S.coins = s.coins ?? 25; S.ach = s.ach || {}; S.explored = new Set(s.explored || []); S.loadedAt = s.savedAt || 0;
   S.quests = s.quests || []; S.questsSeen = s.questsSeen || {}; S.gates = s.gates || []; S.gatesKnown = s.gatesKnown || {}; S.rep = s.rep || {}; S.mayor = !!s.mayor; S.settlers = s.settlers || []; S.lastSettlerDay = s.lastSettlerDay; S.pets = s.pets || []; S.hens = (s.hens || []).map(h => ({ ...h })); { const dn = (s.rec?.days || 0); for (const k in S.questsSeen) if (+k.split(':').pop() < dn - 1) delete S.questsSeen[k]; }
-  S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null); S.off = s.off && IT[s.off.id]?.kind === 'sword' ? s.off : null;
+  S.acc = (s.acc || [null, null]).map(a => a && IT[a.id]?.acc ? a : null); S.off = s.off && IT[s.off.id]?.kind === 'sword' ? s.off : null; S.look = s.look || null; S.lookSet = !!s.lookSet; try { updateArmLook(); } catch (e) {}
   S.str = s.str || 0; S.defBonus = s.defBonus || 0; S.armorBuff = Object.assign({ head: 0, chest: 0, legs: 0, arms: 0 }, s.armorBuff || {}); if ('feet' in S.armorBuff) { S.armorBuff.arms = S.armorBuff.feet; delete S.armorBuff.feet; } S.buffs = s.buffs || { might: 0, stone: 0, haste: 0 };
   S.maxHp = s.maxHp || 12; S.hp = Math.min(s.hp ?? S.maxHp, S.maxHp); S.peaceful = !!s.peaceful;
   S.armor = Object.assign({ head: null, chest: null, legs: null, arms: null }, s.armor || {}); if ('feet' in S.armor) { S.armor.arms = S.armor.feet; delete S.armor.feet; } for (const k in S.armor) if (S.armor[k] && !IT[S.armor[k]]?.armor) S.armor[k] = null; S.time = s.time ?? 0.08; S.creative = !!s.creative; S.rd = s.rd || (TOUCH ? 4 : 5); S.can = s.can || 0;
@@ -2951,7 +3012,7 @@ if (TOUCH) {
   window.mgBack = () => { if (S.menuOpen) { setMenu(false); return 1; } if (S.playing) { pause(); return 1; } return 0; };
 }
 function pause() { S.playing = false; $('start').classList.remove('hidden'); $('hud').classList.add('hidden'); T_IN.reset(); touchUI(); saveGame(); }
-function play() { audio(); S.playing = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); if (!TOUCH) renderer.domElement.requestPointerLock?.(); touchUI(); drawHotbar(); }
+function play() { audio(); S.playing = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); touchUI(); drawHotbar(); if (!S.lookSet) { S.statsView = true; S.lookView = true; setMenu(true); toast('Make your character! You can change it any time from the Character screen.'); } else if (!TOUCH) renderer.domElement.requestPointerLock?.(); }
 $('playBtn').onclick = async () => { askPersist(); if (syncHandle && !syncOk) await checkSyncFile(); play(); };
 $('syncBtn').onclick = () => linkSyncFile();
 $('exportBtn').onclick = async () => {
@@ -4370,6 +4431,22 @@ function buildWeaponModel(id) {
   return g;
 }
 let heldModelId = null, heldModel = null, offModelId = null, offModel = null;
+// your own arm in first person (desktop and touch), in your skin and shirt colours
+let armTick = 0;
+const fpArm = new THREE.Group(), armSkinM = lam('#d9a77c'), armSleeveM = lam('#3d6fa8');
+const armHand = new THREE.Mesh(BOXG, armSkinM), armFore = new THREE.Mesh(BOXG, armSkinM), armSleeve = new THREE.Mesh(BOXG, armSleeveM);
+armHand.scale.set(0.11, 0.11, 0.13); armHand.position.set(0, -0.03, 0.07);
+armFore.scale.set(0.1, 0.1, 0.22); armFore.position.set(0, -0.04, 0.23);
+armSleeve.scale.set(0.125, 0.125, 0.44); armSleeve.position.set(0, -0.04, 0.35);
+fpArm.add(armHand, armFore, armSleeve);
+const deskHeld = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: heldTex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, fog: false }));
+deskHeld.position.set(-0.02, 0.1, -0.1); deskHeld.rotation.set(-0.5, 0.35, 0); fpArm.add(deskHeld);
+function updateArmLook() {
+  const L = look(), O = LOOK_OPTS, armour = L.armor !== false && S.armor?.arms, ch = L.armor !== false && S.armor?.chest;
+  armSkinM.color.set(armour ? METALS[IT[S.armor.arms].metal].col : O.skin[L.skin]);
+  const tp = O.top[L.top]; armSleeveM.color.set(ch ? METALS[IT[S.armor.chest].metal].col : tp === 'Overalls' ? '#f2f2f2' : O.shirt[L.shirt]);
+  const long = tp === 'Long sleeves' || tp === 'Hoodie' || ch; armSleeve.scale.z = long ? 0.52 : 0.44; armSleeve.position.z = long ? 0.33 : 0.35;
+}
 const lPrev = new THREE.Vector3(), lVel = new THREE.Vector3(); let lPrevOk = false;
 const viewModel = new THREE.Group(); camera.add(viewModel); viewModel.position.set(0.36, -0.36, -0.62); viewModel.scale.setScalar(0.7);
 function updateWeaponModel() {
@@ -4396,6 +4473,9 @@ function combatFrame(dt, xr, o, d, wantBreak, triggerHeld) {
   swingAnim = Math.max(0, swingAnim - dt * 4); viewModel.visible = !xr;
   vrCd[0] -= dt; vrCd[1] -= dt;
   if (heldModel && !xr) { const k = Math.sin(swingAnim * Math.PI); heldModel.rotation.set(0.5 - k * 1.4, 0.3, -0.2); heldModel.position.set(0, k * 0.08, -k * 0.15); if (SW && SW.side === 0 && POSES[SW.mv.a] && SW.w.kind !== 'fist') setPose(heldModel, swingPose(SW.mv.a, SW.t, SW.wu, SW.tot), false); if (IT[heldModelId].kind === 'bow') heldModel.rotation.set(0, Math.PI / 2 - 0.2, 0.1); }
+  if (!fpArm.parent) viewModel.add(fpArm);
+  fpArm.visible = !xr && !(heldModel && IT[heldModelId]?.kind === 'bow');
+  if (!xr) { if (heldModel) { fpArm.rotation.copy(heldModel.rotation); fpArm.position.copy(heldModel.position); } else { const k = Math.sin(swingAnim * Math.PI); fpArm.rotation.set(0.5 - k * 1.0, 0.3, -0.2); fpArm.position.set(0, k * 0.06, -k * 0.22); } deskHeld.visible = !heldModel && selId() != null && countOf(selId()) > 0; if ((armTick = (armTick + 1) % 30) === 0) updateArmLook(); }
   if (offModel && !xr) { offModel.position.x = -0.72; setPose(offModel, SW && SW.side === 1 ? swingPose(SW.mv.a, SW.t, SW.wu, SW.tot) : REST, true); offModel.position.x -= 0.72; }
   else if (offModel) { offModel.rotation.set(0, 0, 0); offModel.position.set(0, 0, 0); }
   const w = weaponStats(), sel = selId();
@@ -4607,7 +4687,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
