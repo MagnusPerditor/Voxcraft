@@ -195,7 +195,8 @@ const LUSH_GRASS = 80, SANDSTONE = 81, CACTUS = 82, DEAD_BUSH = 83, FERN = 84, P
 // placeable blocks added after the first 100 ids ran out live at 1100+ (crop plants use 1000-1099)
 const BLK2 = 1100, FRIDGE = 1100, COOK_POT = 1101, BEEHIVE = 1102, SPRINKLER = 1103, GOLD_SPRINKLER = 1104;
 const isBlockItem = id => id < 100 || (id >= BLK2 && id < BLK2 + 100);
-const COMPOSTER = 1105, APPLE = 309, SHEARS = 310, BONE_MEAL = 311;
+const COMPOSTER = 1105, APPLE = 309, SHEARS = 310, BONE_MEAL = 311, RAW_MUTTON = 312, COOKED_MUTTON = 313, ANY_WOOL = 398;
+const WOOL_COLS = [['White', '#ececec'], ['Gray', '#8c8c8c'], ['Black', '#2a2828'], ['Brown', '#7a5232'], ['Pink', '#f0a8c0']], WOOL0 = 1106, WOOL_IDS = WOOL_COLS.map((_, i) => WOOL0 + i);
 const HONEY = 300, BEESWAX = 301, HONEY_CAKE = 302, GLAZED_CARROTS = 303, HONEY_TEA = 304, HONEY_TOAST = 305, GARDEN_SOUP = 306, BLUE_RIBBON = 307, RED_RIBBON = 308, ANY_VEG = 399;
 const FARMLAND = 27, WET_FARMLAND = 28, SAPLING = 29, CLAY = 38, CROP0 = 40, SEED0 = 110, PRODUCE0 = 120, HOE = 130, SHOVEL = 131, CAN = 132, CAN_MAX = 16;
 const CROPS = [
@@ -300,6 +301,7 @@ blk(ULTIMA_ORE, 'Bedrock Ultima Ore', { tex: 'ultima_ore', hard: 12, tool: 'pick
 blk(PALM_LEAVES, 'Palm Fronds', { tex: 'palm_leaves', opaque: false, hard: 0.25, drop: LEAVES });
 blk(FARMLAND, 'Farmland', { tex: { top: 'farmland', side: 'dirt', bottom: 'dirt' }, hard: 0.6, tool: 'shovel', drop: DIRT, place: false });
 blk(WET_FARMLAND, 'Watered Farmland', { tex: { top: 'farmland_wet', side: 'dirt', bottom: 'dirt' }, hard: 0.6, tool: 'shovel', drop: DIRT, place: false });
+WOOL_COLS.forEach(([n], i) => blk(WOOL0 + i, `${n} Wool`, { tex: `wool${i}`, hard: 0.8, tool: 'shears' }));
 blk(COMPOSTER, 'Composter', { tex: { top: 'composter_top', side: 'composter_side', bottom: 'planks' }, hard: 1.2, tool: 'axe' });
 blk(FRIDGE, 'Fridge', { tex: { top: 'fridge_top', side: 'fridge_side', bottom: 'fridge_top' }, hard: 2, tool: 'pick' });
 blk(COOK_POT, 'Cooking Pot', { tex: { top: 'pot_top', side: 'pot_side', bottom: 'pot_side' }, opaque: false, hard: 2, tool: 'pick', light: 0.3, shape: [0.12, 0, 0.12, 0.88, 0.72, 0.88], ch: 0.72 });
@@ -382,7 +384,7 @@ IT[298].desc = 'Calming and warm'; IT[290].cooked = false;
  [HONEY_TEA, 'Honey Tea', 6, 'mug', '#d89a30'], [HONEY_TOAST, 'Honey Toast', 9, 'toast', '#e8a820'], [GARDEN_SOUP, 'Garden Soup', 10, 'bowl', '#8a9a3a']]
   .forEach(([id, name, food, kind, col]) => { DISHES[id] = { kind, col }; item(id, name, { food, cooked: id !== HONEY }); });
 IT[HONEY_TEA].desc = 'Sweet and soothing'; IT[GARDEN_SOUP].desc = 'Made from any three different vegetables';
-item(BEESWAX, 'Beeswax'); item(APPLE, 'Apple', { food: 4 }); item(SHEARS, 'Shears', { desc: 'Collect leaf blocks and cut leaves fast' }); item(BONE_MEAL, 'Bone Meal', { desc: 'Use on crops, saplings or grass to make them grow' }); item(BLUE_RIBBON, 'Blue Ribbon', { desc: 'First prize at the Harvest Festival' }); item(RED_RIBBON, 'Red Ribbon', { desc: 'Second prize at the Harvest Festival' }); item(ANY_VEG, 'different vegetables');
+item(BEESWAX, 'Beeswax'); item(APPLE, 'Apple', { food: 4 }); item(RAW_MUTTON, 'Raw Mutton', { food: 2 }); item(COOKED_MUTTON, 'Cooked Mutton', { food: 12, cooked: true }); item(ANY_WOOL, 'Wool (any colour)'); item(SHEARS, 'Shears', { desc: 'Collect leaf blocks and cut leaves fast' }); item(BONE_MEAL, 'Bone Meal', { desc: 'Use on crops, saplings or grass to make them grow' }); item(BLUE_RIBBON, 'Blue Ribbon', { desc: 'First prize at the Harvest Festival' }); item(RED_RIBBON, 'Red Ribbon', { desc: 'Second prize at the Harvest Festival' }); item(ANY_VEG, 'different vegetables');
 
 const isFoodish = id => IT[id]?.food !== undefined || produceCrop(id) >= 0 || id === EGG;
 function extraIcon(g, id) {
@@ -391,6 +393,8 @@ function extraIcon(g, id) {
   if (id === SPRINKLER || id === GOLD_SPRINKLER) { const m = id === SPRINKLER ? '#9aa0aa' : '#ecbe46'; g.strokeStyle = 'rgba(110,180,240,.8)'; g.lineWidth = 3; for (const a of [-1, 1]) { g.beginPath(); g.moveTo(32, 22); g.quadraticCurveTo(32 + a * 18, 4, 32 + a * 28, 30); g.stroke(); } g.fillStyle = m; g.fillRect(26, 26, 12, 30); g.fillRect(18, 52, 28, 8); ell(32, 24, 9, 5, '#4a96e6'); return true; }
   if (id === BEESWAX) { for (const [x, y] of [[22, 24], [42, 24], [32, 40], [12, 40], [52, 40], [22, 56], [42, 56]]) { g.fillStyle = '#f2c84a'; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * 10, y * 0.92 + Math.sin(a) * 10); } g.fill(); g.strokeStyle = '#b88a1c'; g.lineWidth = 2; g.stroke(); } return true; }
   if (id === BLUE_RIBBON || id === RED_RIBBON) { const c = id === BLUE_RIBBON ? '#2a6ad8' : '#d83a3a'; g.fillStyle = c; g.beginPath(); g.moveTo(22, 34); g.lineTo(14, 62); g.lineTo(24, 56); g.lineTo(30, 62); g.lineTo(32, 36); g.fill(); g.beginPath(); g.moveTo(42, 34); g.lineTo(50, 62); g.lineTo(40, 56); g.lineTo(34, 62); g.lineTo(32, 36); g.fill(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ell(32 + Math.cos(a) * 15, 24 + Math.sin(a) * 15, 7, 7, c); } ell(32, 24, 13, 13, '#f4d060'); ell(32, 24, 9, 9, c); return true; }
+  if (id === RAW_MUTTON || id === COOKED_MUTTON) { const c = id === RAW_MUTTON ? '#e07a7a' : '#a8643a'; ell(30, 36, 20, 15, c); ell(30, 36, 12, 8, id === RAW_MUTTON ? '#f2c8c0' : '#c88a5a'); g.fillStyle = '#f2eedc'; g.fillRect(44, 30, 14, 6); ell(58, 30, 4, 4, '#f2eedc'); ell(58, 37, 4, 4, '#f2eedc'); return true; }
+  if (id === ANY_WOOL) { WOOL_COLS.slice(0, 3).forEach(([, c], i) => { g.fillStyle = c; g.fillRect(10 + i * 14, 14 + i * 10, 30, 30); g.strokeStyle = 'rgba(0,0,0,.3)'; g.strokeRect(10 + i * 14, 14 + i * 10, 30, 30); }); return true; }
   if (id === APPLE) { ell(32, 38, 20, 19, '#d8302a'); ell(26, 32, 6, 5, 'rgba(255,255,255,.35)'); g.fillStyle = '#5a3a1a'; g.fillRect(31, 12, 3, 10); g.fillStyle = '#4a9a3a'; g.beginPath(); g.ellipse(40, 16, 8, 4, -0.5, 0, 7); g.fill(); return true; }
   if (id === SHEARS) { g.strokeStyle = '#c8ccd4'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(30, 34); g.lineTo(54, 8); g.moveTo(34, 34); g.lineTo(52, 14); g.stroke(); g.strokeStyle = '#c83a3a'; g.lineWidth = 6; for (const [x, y] of [[18, 46], [38, 50]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.stroke(); } return true; }
   if (id === BONE_MEAL) { ell(32, 46, 22, 10, '#e8e4d8'); ell(32, 40, 16, 10, '#f4f2ea'); ell(32, 34, 9, 6, '#fbfaf6'); for (const [x, y] of [[20, 44], [40, 38], [30, 48]]) ell(x, y, 2, 2, '#cfc9b8'); return true; }
@@ -435,7 +439,7 @@ const RECIPES = [
   { out: [AXE, 1], inp: [[COBBLE, 3], [STICK, 2]], st: TABLE },
   { out: [FURNACE, 1], inp: [[COBBLE, 8]], st: TABLE },
   { out: [DOOR, 1], inp: [[PLANKS, 6]], st: TABLE },
-  { out: [BED, 1], inp: [[PLANKS, 3], [FIBER, 3]], st: TABLE },
+  { out: [BED, 1], inp: [[PLANKS, 3], [ANY_WOOL, 3]], st: TABLE },
   { out: [GLASS, 1], inp: [[SAND, 1]], st: FURNACE },
   { out: [STONE, 1], inp: [[COBBLE, 1]], st: FURNACE },
   { out: [BRICKS, 1], inp: [[CLAY, 2]], st: FURNACE },
@@ -481,7 +485,7 @@ RECIPES.push(
   { out: [WHOLE_TURKEY, 1], inp: [[TURKEY_BREAST, 2]] },
   { out: [COOKED_POULTRY, 1], inp: [[WHOLE_CHICKEN, 1]], st: FURNACE },
   { out: [ROAST_TURKEY, 1], inp: [[WHOLE_TURKEY, 1]], st: FURNACE },
-  { out: [COOKED_PORK, 1], inp: [[RAW_PORK, 1]], st: FURNACE },
+  { out: [COOKED_PORK, 1], inp: [[RAW_PORK, 1]], st: FURNACE }, { out: [COOKED_MUTTON, 1], inp: [[RAW_MUTTON, 1]], st: FURNACE },
   { out: [STUFFED_PEPPER, 1], inp: [[PRODUCE0 + 4, 1], [PRODUCE0 + 1, 1], [PRODUCE0 + 8, 1]], st: FURNACE },
   { out: [CHILI, 1], inp: [[PRODUCE0 + 3, 2], [PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [RAW_PORK, 1]], st: FURNACE },
   { out: [SALSA, 1], inp: [[PRODUCE0 + 8, 1], [PRODUCE0 + 5, 1], [PRODUCE0 + 4, 1]], st: TABLE },
@@ -530,7 +534,7 @@ const POT_DISHES = new Set([RABBIT_STEW, CHILI, 285, 287, 288, 295, 296, 297, 29
 for (const r of RECIPES) if (POT_DISHES.has(r.out[0])) r.st = COOK_POT;
 const CREATIVE_ITEMS = [GRASS, DIRT, STONE, COBBLE, SAND, LOG, PLANKS, LEAVES, GLASS, BRICKS, STONEBRICK, ROOF, PLASTER, SNOW, COAL_ORE, IRON_ORE,
   CLAY, PATH, BASALT, BEDROCK_ROCK, SANDSTONE, LUSH_GRASS, PALM_LOG, CACTUS, COPPER_ORE, SILVER_ORE, GOLD_ORE, DIAMOND_ORE, ULTIMA_ORE, TABLE, FURNACE, SMELTER, FORGE, BED, TORCH, LAMP, SAPLING, TALLGRASS, FLOWER_R, FLOWER_Y, DOOR, BLUEPRINT, WOOD_PICK, STONE_PICK, IRON_PICK, SILVER_PICK, DIAMOND_PICK, ULTIMA_PICK, AXE, SHOVEL, HOE, CAN, STICK, COAL, RAW_IRON, IRON, RAW_COPPER, COPPER, RAW_SILVER, SILVER, RAW_GOLD, GOLD, DIAMOND, ULTIMA_SHARD, ULTIMA, DAGGER, SHORT_SWORD, LONG_SWORD, ADV_SWORD, EPIC_SWORD, BOW, ARROW, FIBER, LIFE_CRYSTAL, ESSENCE, STR_TONIC, DEF_TONIC, DMG_RUNE, SWIFT_RUNE, GUARD_RUNE, MIGHT_POT, STONE_POT, HASTE_POT, RING_VIGOR, RING_FURY, AMULET_WARD, CHARM_SWIFT, STORAGE, FEATHER, RAW_POULTRY, WHOLE_CHICKEN, TURKEY_BREAST, WHOLE_TURKEY, ROAST_TURKEY, RAW_PORK, COOKED_POULTRY, COOKED_PORK, BREAD, ROAST_CORN, COOKED_BEANS, TOFU, SALSA, HOT_SAUCE, STUFFED_PEPPER, CHILI,
-  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, ...Object.keys(DISHES).map(Number), COMPOSTER, APPLE, SHEARS, BONE_MEAL, FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, BEESWAX, BLUE_RIBBON, RED_RIBBON, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
+  ...CROPS.map((_, i) => seedId(i)), ...CROPS.map((_, i) => produceId(i)), VENISON, ROAST_VENISON, RABBIT, RABBIT_STEW, HIDE, FUR, BEAR_CLAW, ACORN, CLAW_CHARM, LANTERN, ALCHEMY, FISH_ROD, BAIT, MAP, GATE_STONE, GREENHOUSE_KIT, ...Object.keys(DISHES).map(Number), COMPOSTER, APPLE, SHEARS, BONE_MEAL, RAW_MUTTON, COOKED_MUTTON, ...WOOL_IDS, FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, BEESWAX, BLUE_RIBBON, RED_RIBBON, EGG, FRIED_EGG, TROUT, COD, COOKED_TROUT, COOKED_COD, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => 260 + k), RAT_MEAT, ROAST_RAT, CAVEFISH, GRILLED_FISH, GLIMMER_SCALE];
 for (let i = 0; i < METALS.length * 4; i++) CREATIVE_ITEMS.push(ARMOR0 + i);
 for (const w of EXTRA_WEAPONS) CREATIVE_ITEMS.push(w.id);
 
@@ -626,6 +630,7 @@ function buildTiles() {
   tile('door_top', (u, v) => { if (u > 0.2 && u < 0.8 && v > 0.22 && v < 0.78) { if (Math.abs(u - 0.5) < 0.025 || Math.abs(v - 0.5) < 0.025) return sh([150, 108, 64], 0.6); return [0, 0, 0, 0]; } return doorC(u, v, true); });
   // treasure chest
   const chestWood = (u, v) => { const row = Math.floor(v * 5), fv = v * 5 - row; let k = 0.62 + 0.18 * nP(u * 2, v) + (row % 2 ? 0.04 : -0.03); if (fv < 0.06) k *= 0.6; return sh([128, 82, 44], k); };
+  WOOL_COLS.forEach(([, c], i) => { const rgb = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); tile(`wool${i}`, (u, v) => sh(rgb, 0.86 + 0.12 * nS(u * 6, v * 6) + 0.06 * Math.sin((u + v) * 40) * Math.sin((u - v) * 37))); });
   tile('composter_side', (u, v) => { const b = Math.min(u, 1 - u); if (b < 0.1) return sh([120, 84, 46], 0.8 + 0.25 * nS(u, v * 3)); return sh([150, 108, 62], (Math.floor(v * 4) % 2 ? 0.92 : 1.02) * (0.88 + 0.2 * nS(u * 2, v * 6)) * ((v * 4) % 1 < 0.08 ? 0.7 : 1)); });
   tile('composter_top', (u, v) => { const b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.12) return sh([120, 84, 46], 0.85 + 0.2 * nS(u, v)); return mixc([70, 50, 30], [90, 120, 40], nS(u * 3, v * 3)); });
   tile('fridge_side', (u, v) => { const b = Math.min(u, v, 1 - u, 1 - v); if (b < 0.04) return [150, 156, 164]; if (Math.abs(v - 0.36) < 0.012) return [120, 126, 134]; if (u > 0.8 && u < 0.86 && ((v > 0.1 && v < 0.3) || (v > 0.44 && v < 0.72))) return mixc([200, 206, 214], [120, 128, 140], u > 0.83 ? 0.6 : 0); return sh([234, 238, 242], 0.93 + 0.06 * nS(u, v)); });
@@ -1580,10 +1585,12 @@ const pantryCount = id => pantries.reduce((a, b) => a + b.reduce((q, st) => q + 
 function craftCount(id) {
   if (S.creative) return Infinity;
   if (id === ANY_VEG) return vegIds().filter(v => countOf(v) + pantryCount(v) > 0).length;
+  if (id === ANY_WOOL) return WOOL_IDS.reduce((a, w) => a + countOf(w), 0);
   return countOf(id) + pantryCount(id);
 }
 function craftTake(id, n) {
   if (S.creative) return;
+  if (id === ANY_WOOL) { for (const w of WOOL_IDS.slice().sort((a, b) => countOf(b) - countOf(a))) { const t = Math.min(n, countOf(w)); if (t) { takeItem(w, t); n -= t; } } return; }
   if (id === ANY_VEG) { vegIds().map(v => [v, countOf(v) + pantryCount(v)]).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).forEach(([v]) => craftTake(v, 1)); return; }
   const own = Math.min(countOf(id), n); if (own) takeItem(id, own); n -= own;
   for (const b of pantries) for (let k = 0; k < b.length && n > 0; k++) { const st = b[k]; if (st && st.id === id) { const t = Math.min(n, st.n); st.n -= t; n -= t; if (!st.n) b[k] = null; } }
@@ -3213,6 +3220,16 @@ const MOB_BUILD = {
     const fan = ['#5a3a1a', '#8a5a2a', '#c8a060', '#5a3a1a', '#8a5a2a', '#c8a060', '#5a3a1a']; fan.forEach((c, i) => { const a = (i - 3) * 0.3, f = bx(g, 0.12, 0.62, 0.04, Math.sin(a) * 0.36, 0.92 + Math.cos(a) * 0.22, -0.34, c); f.rotation.z = -a; });
     u.legs = [limb(g, 0.06, 0.34, 0.06, -0.12, 0.36, 0.05, '#c88a3a'), limb(g, 0.06, 0.34, 0.06, 0.12, 0.36, 0.05, '#c88a3a')];
   },
+  sheep(g) {
+    const u = g.userData, face = '#e8dcc8';
+    u.skin = bx(g, 0.5, 0.42, 0.82, 0, 0.66, 0, '#d8c8b0');
+    u.wool = [bx(g, 0.72, 0.6, 1.0, 0, 0.72, 0, '#ececec'), bx(g, 0.4, 0.14, 0.3, 0, 1.06, 0.48, '#ececec')];
+    u.head = new THREE.Group(); u.head.position.set(0, 0.86, 0.56); g.add(u.head);
+    bx(u.head, 0.32, 0.32, 0.34, 0, 0, 0.12, face); u.wool.push(bx(u.head, 0.36, 0.12, 0.3, 0, 0.17, 0.08, '#ececec'));
+    bx(u.head, 0.06, 0.06, 0.02, -0.1, 0.04, 0.3, glow('#111')); bx(u.head, 0.06, 0.06, 0.02, 0.1, 0.04, 0.3, glow('#111')); bx(u.head, 0.12, 0.06, 0.02, 0, -0.08, 0.3, '#c89a8a');
+    bx(u.head, 0.12, 0.06, 0.08, -0.2, 0.06, 0.06, face); bx(u.head, 0.12, 0.06, 0.08, 0.2, 0.06, 0.06, face);
+    u.legs = [limb(g, 0.14, 0.42, 0.14, -0.2, 0.42, 0.3, face), limb(g, 0.14, 0.42, 0.14, 0.2, 0.42, 0.3, face), limb(g, 0.14, 0.42, 0.14, -0.2, 0.42, -0.3, face), limb(g, 0.14, 0.42, 0.14, 0.2, 0.42, -0.3, face)];
+  },
   boar(g) {
     const u = g.userData; bx(g, 0.62, 0.52, 0.95, 0, 0.6, 0, '#6a4a30'); bx(g, 0.2, 0.1, 0.8, 0, 0.9, -0.05, '#3a2818'); bx(g, 0.44, 0.4, 0.36, 0, 0.62, 0.6, '#7a5636'); bx(g, 0.26, 0.2, 0.12, 0, 0.56, 0.82, '#c89080');
     bx(g, 0.04, 0.12, 0.04, -0.14, 0.5, 0.84, '#f2eedc'); bx(g, 0.04, 0.12, 0.04, 0.14, 0.5, 0.84, '#f2eedc'); bx(g, 0.06, 0.06, 0.02, -0.12, 0.72, 0.79, glow('#111')); bx(g, 0.06, 0.06, 0.02, 0.12, 0.72, 0.79, glow('#111'));
@@ -3335,6 +3352,7 @@ const MOB_TYPES = {
   chicken: { name: 'Chicken', hp: 3, dmg: 0, speed: 2.2, w: 0.45, h: 0.8, passive: true, loot: [[FEATHER, 0.9, 1, 2], [RAW_POULTRY, 1, 1, 1]], col: '#f4f2ea' },
   turkey: { name: 'Turkey', hp: 5, dmg: 0, speed: 2.4, w: 0.6, h: 1.25, passive: true, loot: [[TURKEY_BREAST, 1, 1, 1], [FEATHER, 0.8, 1, 3]], col: '#6a4a2a' },
   villager: { name: 'Villager', hp: 999, dmg: 0, speed: 1.6, w: 0.6, h: 1.85, passive: true, villager: true, loot: [], col: '#6a8a3a' },
+  sheep: { name: 'Sheep', hp: 8, dmg: 0, speed: 2.4, w: 0.8, h: 1.2, passive: true, loot: [[RAW_MUTTON, 1, 1, 2]], col: '#ececec' },
   boar: { name: 'Boar', hp: 8, dmg: 0, speed: 2.8, w: 0.8, h: 1.0, passive: true, loot: [[RAW_PORK, 1, 1, 2]], col: '#6a4a30' },
   squirrel: { name: 'Squirrel', hp: 2, dmg: 0, speed: 3.6, w: 0.35, h: 0.5, passive: true, wild: true, loot: [[ACORN, 0.85, 1, 3], [SAPLING, 0.15, 1, 1]], col: '#9a5a2e' },
   rabbit: { name: 'Rabbit', hp: 3, dmg: 0, speed: 3.4, w: 0.4, h: 0.55, passive: true, wild: true, hop: true, hopV: 5.2, loot: [[RABBIT, 1, 1, 1], [HIDE, 0.25, 1, 1]], col: '#b8a690' },
@@ -3371,6 +3389,7 @@ const AI = {
   turkey: { notice: 0, aggro: 0, idle: 0.5, wander: 0.45, range: 9 },
   villager: { notice: 0, aggro: 0, idle: 0, wander: 0, range: 0 },
   boar: { notice: 0, aggro: 0, idle: 0.45, wander: 0.45, range: 9 },
+  sheep: { notice: 0, aggro: 0, idle: 0.6, wander: 0.35, range: 8, flock: true },
   squirrel: { notice: 0, aggro: 0, idle: 0.45, wander: 0.6, range: 7, skit: 6 },
   rabbit: { notice: 0, aggro: 0, idle: 0.5, wander: 0.5, range: 8, skit: 5 },
   deer: { notice: 0, aggro: 0, idle: 0.55, wander: 0.45, range: 12, skit: 9, flock: true },
@@ -3609,7 +3628,7 @@ function drawJournal(g) {
     if (pages > 1) { mbtn(g, 28, 640, 70, 40, '▲', () => { S.journalPage--; drawMenu(); }, S.journalPage > 0); mbtn(g, 108, 640, 70, 40, '▼', () => { S.journalPage++; drawMenu(); }, S.journalPage < pages - 1); }
   } else if (tab === 'recipes') {
     const seen = new Set(), book = RECIPES.filter(r => IT[r.out[0]]?.food !== undefined && !seen.has(r.out[0]) && seen.add(r.out[0])), got = S.rec.got || {}, cooked = S.rec.cooked || {};
-    const has = id => id === ANY_VEG ? vegIds().filter(v => got[v]).length >= 3 : !!got[id], known = r => r.inp.every(([id]) => has(id));
+    const has = id => id === ANY_VEG ? vegIds().filter(v => got[v]).length >= 3 : id === ANY_WOOL ? WOOL_IDS.some(w => got[w]) : !!got[id], known = r => r.inp.every(([id]) => has(id));
     g.fillStyle = '#c9b89a'; g.font = '15px Georgia, serif'; g.fillText(`${book.filter(known).length} of ${book.length} recipes discovered · ${book.filter(r => cooked[r.out[0]]).length} cooked. A recipe appears once you've found all of its ingredients.`, 30, 86);
     const per = 24, pages = Math.ceil(book.length / per); S.journalPage = clamp(S.journalPage || 0, 0, pages - 1);
     book.slice(S.journalPage * per, S.journalPage * per + per).forEach((r, i) => {
@@ -3958,7 +3977,22 @@ function spawnMob(type, x, y, z) {
   g.traverse(o => { if (o.material && o.material.emissive) o.userData.baseEm = o.material.emissive.clone(); });
   if (T.ghost) { m.fade = 0; m.life = 100; }
   m.badge = new THREE.Sprite(BADGE.alert); m.badge.scale.set(0.35, 0.35, 1); m.badge.position.y = T.h + 0.45; m.badge.visible = false; g.add(m.badge);
+  if (type === 'sheep') { const r = Math.random(); m.wool = r < 0.8 ? 0 : r < 0.9 ? 1 : r < 0.95 ? 2 : r < 0.995 ? 3 : 4; m.sheared = false; dressSheep(m); }
   mobs.push(m); return m;
+}
+function dressSheep(m) { const u = m.g.userData; for (const w of u.wool) { w.visible = !m.sheared; w.material.color.set(WOOL_COLS[m.wool][1]); } }
+// sheep graze: eating a grass block turns it to dirt and regrows a sheared sheep's wool
+function sheepTick(dt) {
+  for (const m of mobs) {
+    if (m.type !== 'sheep') continue; const u = m.g.userData;
+    if (m.eatT > 0) { m.eatT -= dt; u.head.rotation.x = 0.9; u.head.position.y = 0.66; if (m.eatT <= 0) { u.head.rotation.x = 0; u.head.position.y = 0.86; } continue; }
+    if (Math.random() < dt / (m.sheared ? 12 : 40) && (m.state === 'idle' || m.state === 'wander') && m.onGround) {
+      const x = Math.floor(m.pos.x + Math.sin(m.g.rotation.y) * 0.6), z = Math.floor(m.pos.z + Math.cos(m.g.rotation.y) * 0.6), y = Math.floor(m.pos.y - 0.1), b = getBlock(x, y, z), above = getBlock(x, y + 1, z);
+      if (above === TALLGRASS) { setBlock(x, y + 1, z, AIR); m.eatT = 1.4; m.pause = 1.5; }
+      else if (b === GRASS || b === LUSH_GRASS) { setBlock(x, y, z, DIRT); m.eatT = 1.4; m.pause = 1.5; } else continue;
+      sfx('pluck'); if (m.sheared && Math.random() < 0.6) { m.sheared = false; dressSheep(m); }
+    }
+  }
 }
 function removeMob(m) { scene.remove(m.g); m.g.traverse(o => { if (!o.isSprite) o.material?.dispose?.(); }); mobs.splice(mobs.indexOf(m), 1); }
 function clearMobs() { while (mobs.length) removeMob(mobs[0]); }
@@ -3983,8 +4017,8 @@ function spectreCheck() {
 }
 // who lives where: [type, weight]
 const WILDLIFE = {
-  [LUSH]: [['squirrel', 5], ['deer', 3], ['rabbit', 2], ['turkey', 2], ['boar', 2], ['chicken', 1], ['fox', 2], ['bear', 1], ['wolf', 1]],
-  [PRAIRIE]: [['rabbit', 5], ['chicken', 3], ['deer', 2], ['fox', 2], ['turkey', 2], ['boar', 2], ['wolf', 1.5], ['bear', 0.6], ['squirrel', 1]],
+  [LUSH]: [['sheep', 2], ['squirrel', 5], ['deer', 3], ['rabbit', 2], ['turkey', 2], ['boar', 2], ['chicken', 1], ['fox', 2], ['bear', 1], ['wolf', 1]],
+  [PRAIRIE]: [['sheep', 4], ['rabbit', 5], ['chicken', 3], ['deer', 2], ['fox', 2], ['turkey', 2], ['boar', 2], ['wolf', 1.5], ['bear', 0.6], ['squirrel', 1]],
   [COAST]: [['duck', 4], ['rabbit', 2], ['chicken', 2], ['fox', 1]],
   [DRY]: [['rabbit', 4], ['fox', 1]],
 };
@@ -3997,7 +4031,7 @@ function pickWild(bm, ground, x, y, z) {
   return t;
 }
 function spawnWild(t, x, y, z) {
-  const n = t === 'wolf' ? 2 + Math.floor(Math.random() * 2) : t === 'deer' ? 1 + Math.floor(Math.random() * 3) : t === 'duck' ? 2 + Math.floor(Math.random() * 2) : 1;
+  const n = t === 'sheep' ? 2 + Math.floor(Math.random() * 3) : t === 'wolf' ? 2 + Math.floor(Math.random() * 2) : t === 'deer' ? 1 + Math.floor(Math.random() * 3) : t === 'duck' ? 2 + Math.floor(Math.random() * 2) : 1;
   for (let i = 0; i < n; i++) { const ox = x + (i ? Math.floor(Math.random() * 5) - 2 : 0), oz = z + (i ? Math.floor(Math.random() * 5) - 2 : 0); let oy = y + 3; while (oy > y - 4 && !B[getBlock(ox, oy - 1, oz)].solid) oy--; if (getBlock(ox, oy, oz) || getBlock(ox, oy + 1, oz)) continue; spawnMob(t, ox + 0.5, oy, oz + 0.5); }
 }
 function caveLayer() { const y = Math.floor(P.pos.y), depth = heightAt(Math.floor(P.pos.x), Math.floor(P.pos.z)) - y; return y <= 12 ? 'bedrock' : depth < 9 ? 'clay' : 'basalt'; }
@@ -4017,6 +4051,13 @@ function makePet(m, name) {
 }
 function tryInteractAnimal(m) {
   const sel = selId();
+  if (m.type === 'sheep') {
+    if (sel !== SHEARS || countOf(SHEARS) <= 0) { toast('🐑 Use Shears on a sheep to collect its wool'); return true; }
+    if (m.sheared) { toast('This sheep has no wool yet. It regrows after the sheep eats grass.'); sfx('deny'); return true; }
+    const n = 1 + Math.floor(Math.random() * 3); addItem(WOOL0 + m.wool, n); m.sheared = true; dressSheep(m); sfx('pluck');
+    if (fxOn()) { const c = new THREE.Color(WOOL_COLS[m.wool][1]); for (let i = 0; i < 14; i++) emit(m.pos.x + (Math.random() - 0.5) * 0.7, m.pos.y + 0.6 + Math.random() * 0.4, m.pos.z + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.5, 1 + Math.random(), (Math.random() - 0.5) * 1.5, c.r, c.g, c.b, 0.1, 1.1, 1, -5, 0.6, 0, 1); }
+    toast(`✂ ${n} ${WOOL_COLS[m.wool][0]} Wool`); S.rec.sheared = (S.rec.sheared || 0) + 1; return true;
+  }
   if (m.pet) { m.pet.sit = !m.pet.sit; toast(m.pet.sit ? `${m.pet.name} sits and waits here` : `${m.pet.name} follows you`); sfx('click'); return true; }
   if ((m.type === 'wolf' || m.type === 'fox') && PET_FOOD[m.type].includes(sel)) {
     takeItem(sel, 1); spawnBits(m.pos, '#ffffff', 6, m.T.h);
@@ -4150,7 +4191,7 @@ function dangerAhead(m, ax, az, A) {
   for (let y = fy - 1; y > fy - 5 && y > 0; y--) { const id = getBlock(fx, y, fz); if (id === WATER) return !A.swims; if (B[id].solid) break; drop++; }
   return drop >= 3; // don't walk off cliffs
 }
-const WALKERS = new Set(['rat', 'chicken', 'turkey', 'boar', 'villager', 'squirrel', 'rabbit', 'deer', 'fox', 'bear', 'wolf', 'duck']);
+const WALKERS = new Set(['sheep', 'rat', 'chicken', 'turkey', 'boar', 'villager', 'squirrel', 'rabbit', 'deer', 'fox', 'bear', 'wolf', 'duck']);
 function updateMobs(dt, active) {
   const day = Math.sin(S.time * Math.PI * 2) > 0.1, now = performance.now() / 1000;
   for (const m of [...mobs]) {
@@ -4424,6 +4465,7 @@ function hitMob(m, dmg, dir, kb = 1) {
   sfx('hitmob'); spawnBits(m.pos, '#ffdddd', 4, m.T.h * 0.6);
   if (m.hp <= 0) {
     const got = []; for (const [id, ch, a, b] of m.T.loot) if (Math.random() < ch) { const n = a + Math.floor(Math.random() * (b - a + 1)); addItem(id, n); got.push(`${n} ${nameOf(id)}`); }
+    if (m.type === 'sheep' && !m.sheared) { addItem(WOOL0 + m.wool, 1); got.push(`1 ${WOOL_COLS[m.wool][0]} Wool`); }
     S.rec.kills[m.type] = (S.rec.kills[m.type] || 0) + 1;
     if (!m.T.passive && Math.random() < 0.6) { const c = 1 + Math.floor(Math.random() * Math.max(2, m.T.hp / 2)); S.coins += c; got.push(`${c} coins`); }
     if (m.T.boss) { const c = 60 + Math.floor(Math.random() * 140); S.coins += c; got.push(`${c} coins`); S.rec.bosses = S.rec.bosses || {}; S.rec.bosses[m.type] = (S.rec.bosses[m.type] || 0) + 1; S.bossCd = Date.now() + 10 * 60e3; sfx('craft'); }
@@ -4800,7 +4842,7 @@ function frame() {
   const cb = combatFrame(dt, xr, o.clone(), d.clone(), wantBreak && !S.menuOpen, triggerHeld);
   if (cb.blockUse) wantUse = false;
   if (wantUse && !S.menuOpen) { const hv2 = rayMob(o, d, 4); if (hv2 && hv2.m.T.villager && hv2.m.shop && (!target || hv2.t < Math.hypot(target.x + 0.5 - o.x, target.y + 0.5 - o.y, target.z + 0.5 - o.z) + 1.5)) { openShop(hv2.m); wantUse = false; }
-  else if (hv2 && !hv2.m.T.villager && (hv2.m.pet || hv2.m.hen || hv2.m.type === 'wolf' || hv2.m.type === 'fox' || hv2.m.type === 'chicken') && tryInteractAnimal(hv2.m)) { wantUse = false; }
+  else if (hv2 && !hv2.m.T.villager && (hv2.m.pet || hv2.m.hen || hv2.m.type === 'wolf' || hv2.m.type === 'fox' || hv2.m.type === 'chicken' || hv2.m.type === 'sheep') && tryInteractAnimal(hv2.m)) { wantUse = false; }
   else if (hv2 && hv2.m.T.villager && (!target || hv2.t < Math.hypot(target.x + 0.5 - o.x, target.y + 0.5 - o.y, target.z + 0.5 - o.z))) { talkTo(hv2.m); wantUse = false; } } if (cb.blockBreak) wantBreak = false;
   if (target) {
     highlight.visible = true; highlight.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
@@ -4817,7 +4859,7 @@ function frame() {
 
   updateSky(dt);
   if (TOUCH) { const it = IT[selId()], lbl = it?.kind && it.kind !== 'bow' ? '⚔<br>Attack' : it?.tool === 'pick' ? '⛏<br>Mine' : it?.tool === 'axe' ? '🪓<br>Chop' : it?.tool === 'shovel' ? '🪏<br>Dig' : '✋<br>Hit'; if ($('tMine').dataset.l !== lbl) { $('tMine').dataset.l = lbl; $('tMine').innerHTML = lbl; } }
-  tickFarm(dt); critterTick(); fxTick(dt, renderer.xr.isPresenting); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
+  tickFarm(dt); critterTick(); sheepTick(dt); fxTick(dt, renderer.xr.isPresenting); fishTick(dt); petTick(dt); bossBarTick(); settlerTick(dt); exploreTick(); gatesTick(dt);
   updateChunks(xr ? 3 : 8);
 
   saveTimer += dt; if (saveTimer > 20) { saveTimer = 0; saveGame(); }
@@ -4849,7 +4891,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { useComposter, useBoneMeal, leafDrops, Y: { COMPOSTER, APPLE, SHEARS, BONE_MEAL }, dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { WOOL_IDS, tryInteractAnimal, dressSheep, useComposter, useBoneMeal, leafDrops, Y: { COMPOSTER, APPLE, SHEARS, BONE_MEAL }, dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
