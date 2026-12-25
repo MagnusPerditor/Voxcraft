@@ -107,6 +107,7 @@
         <tr><td>E · C · J</td><td>Inventory · Character · Quests</td></tr>
         <tr><td>M · L</td><td>Map · Journal</td></tr>
         <tr><td>F · Esc</td><td>Fly (Creative) · pause</td></tr>
+        <tr><td>V or F5</td><td>Camera: first person · behind · in front</td></tr>
       </table></div>
     </div>
     <div class="small">
@@ -137,6 +138,7 @@
   <div class="tb sm" id="tChar" style="right:72px;top:12px">👤</div>
   <div class="tb sm" id="tPause" style="right:12px;top:12px">⏸</div>
   <div class="tb sm" id="tFly" style="right:192px;top:12px;display:none">🕊</div>
+  <div class="tb sm" id="tCam" style="right:12px;top:72px">👁</div>
 </div>
 <div id="menuWrap" class="hidden"><canvas id="menuCanvas" width="1024" height="720"></canvas><div id="menuZoom">🔍 <span id="menuZoomTxt">Bigger</span></div></div>
 <button id="vrbtn" class="hidden">Enter VR</button>
@@ -2933,6 +2935,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyJ') { if (S.menuOpen && S.questLog) setMenu(false); else { S.statsView = true; S.questLog = true; setMenu(true); } }
   if (e.code === 'KeyC') { if (S.menuOpen && S.statsView) setMenu(false); else { S.statsView = true; setMenu(true); } }
   if (e.code === 'Escape' && S.menuOpen) setMenu(false);
+  if ((e.code === 'KeyV' || e.code === 'F5') && S.playing && !S.menuOpen) { e.preventDefault(); cycleCam(); }
   if (e.code === 'KeyF' && S.creative) { S.fly = !S.fly; toast(S.fly ? 'Flying' : 'Walking'); }
   if (/^Digit[1-9]$/.test(e.code)) { S.sel = +e.code.slice(5) - 1; drawHotbar(); }
   if (e.code === 'Space' && !e.repeat && S.playing && !S.menuOpen) jumpTap();
@@ -3006,6 +3009,7 @@ if (TOUCH) {
   hold('tInv', () => { S.statsView = false; setMenu(true); });
   hold('tChar', () => { S.statsView = true; setMenu(true); });
   hold('tPause', () => pause());
+  hold('tCam', () => cycleCam());
   hold('tFly', () => { S.fly = !S.fly; toast(S.fly ? 'Flying' : 'Walking'); });
   $('hotbar').addEventListener('pointerdown', e => { e.preventDefault(); const r = $('hotbar').getBoundingClientRect(), x = (e.clientX - r.left) * 504 / r.width, y = (e.clientY - r.top) * 170 / r.height; if (y > 40 && y < 110) { S.sel = clamp(Math.floor(x / 56), 0, 8); drawHotbar(); buzz(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) pause(); });
@@ -4431,6 +4435,93 @@ function buildWeaponModel(id) {
   return g;
 }
 let heldModelId = null, heldModel = null, offModelId = null, offModel = null;
+// =====================================================================
+// third-person camera and the player's own body
+// =====================================================================
+let camMode = (() => { try { return +localStorage.getItem('voxcraft-cam') || 0; } catch (e) { return 0; } })(); // 0 first person, 1 behind, 2 in front
+function cycleCam() {
+  if (renderer.xr.isPresenting) return;
+  camMode = (camMode + 1) % 3; try { localStorage.setItem('voxcraft-cam', camMode); } catch (e) {}
+  toast(['👁 First person', '🎥 Third person (behind)', '🎥 Third person (in front)'][camMode]);
+}
+let pModel = null, pSig = '', walkPh = 0, lastPPos = null;
+function faceTexture(L) {
+  const O = LOOK_OPTS, cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), hc = O.hairCol[L.hairCol], style = O.hair[L.hair], ex = O.extra[L.extra];
+  g.fillStyle = O.skin[L.skin]; g.fillRect(0, 0, 32, 32);
+  g.fillStyle = '#f4f4f4'; g.fillRect(6, 13, 6, 5); g.fillRect(20, 13, 6, 5); g.fillStyle = O.eyes[L.eyes]; g.fillRect(8, 13, 4, 5); g.fillRect(20, 13, 4, 5);
+  g.fillStyle = '#9a5a40'; g.fillRect(12, 24, 8, 2);
+  if (ex === 'Freckles') { g.fillStyle = 'rgba(140,80,40,.7)'; for (const [x, y] of [[6, 20], [9, 21], [23, 20], [26, 21]]) g.fillRect(x, y, 1, 1); }
+  if (ex === 'Beard') { g.fillStyle = hc; g.fillRect(0, 20, 4, 12); g.fillRect(28, 20, 4, 12); g.fillRect(0, 25, 32, 7); g.fillStyle = '#9a5a40'; g.fillRect(12, 23, 8, 1); }
+  if (ex === 'Glasses') { g.strokeStyle = '#151515'; g.lineWidth = 1.4; g.strokeRect(4.5, 11.5, 9, 8); g.strokeRect(18.5, 11.5, 9, 8); g.fillStyle = '#151515'; g.fillRect(13, 14, 6, 1); }
+  g.fillStyle = hc;
+  if (['Short', 'Long', 'Ponytail', 'Bun', 'Curly'].includes(style)) { g.fillRect(0, 0, 32, 6); g.fillRect(0, 0, 3, 11); g.fillRect(29, 0, 3, 11); }
+  else if (style === 'Spiky') g.fillRect(0, 0, 32, 5); else if (style === 'Buzz') { g.globalAlpha = 0.7; g.fillRect(0, 0, 32, 3); g.globalAlpha = 1; }
+  const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildPlayerModel() {
+  const L = look(), O = LOOK_OPTS, armOn = L.armor !== false, A = slot => armOn && S.armor[slot] ? METALS[IT[S.armor[slot]].metal].col : null;
+  const skin = O.skin[L.skin], hc = O.hairCol[L.hairCol], shirt = A('chest') || O.shirt[L.shirt], pants = A('legs') || O.pants[L.pants], tp = O.top[L.top], style = O.hair[L.hair], ex = O.extra[L.extra];
+  const root = new THREE.Group(), box = (par, w, h, d, x, y, z, c) => { const m = new THREE.Mesh(BOXG, typeof c === 'string' ? lam(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); par.add(m); return m; };
+  // legs pivot at the hips
+  const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-0.115, 0.72, 0); legR.position.set(0.115, 0.72, 0); root.add(legL, legR);
+  for (const lg of [legL, legR]) { box(lg, 0.22, 0.6, 0.22, 0, -0.3, 0, pants); box(lg, 0.23, 0.13, 0.25, 0, -0.655, -0.01, O.shoes[L.shoes]); }
+  // body
+  const body = new THREE.Group(); root.add(body);
+  if (tp === 'Overalls' && !A('chest')) { box(body, 0.46, 0.66, 0.24, 0, 1.05, 0, '#f2f2f2'); box(body, 0.47, 0.36, 0.25, 0, 0.9, 0, pants); box(body, 0.07, 0.3, 0.25, -0.15, 1.22, 0, pants); box(body, 0.07, 0.3, 0.25, 0.15, 1.22, 0, pants); }
+  else { box(body, 0.46, 0.66, 0.24, 0, 1.05, 0, shirt); if (tp === 'Hoodie' && !A('chest')) box(body, 0.24, 0.12, 0.02, 0, 0.9, -0.125, lam(new THREE.Color(shirt).multiplyScalar(0.8))); }
+  // arms pivot at the shoulders
+  const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.33, 1.36, 0); armR.position.set(0.33, 1.36, 0); body.add(armL, armR);
+  const sleeveCol = A('chest') || (tp === 'Overalls' ? '#f2f2f2' : shirt), armSkin = A('arms') || skin, longS = tp === 'Long sleeves' || tp === 'Hoodie' || A('chest');
+  for (const ar of [armL, armR]) { box(ar, 0.2, 0.62, 0.2, 0, -0.31, 0, armSkin); if (!A('arms')) box(ar, 0.215, longS ? 0.52 : 0.24, 0.215, 0, longS ? -0.26 : -0.12, 0, sleeveCol); }
+  // head pivots at the neck
+  const head = new THREE.Group(); head.position.set(0, 1.38, 0); body.add(head);
+  const skinM = lam(skin), faceM = new THREE.MeshLambertMaterial({ map: faceTexture(L) });
+  const hm = new THREE.Mesh(BOXG, [skinM, skinM, skinM, skinM, skinM, faceM]); hm.scale.setScalar(0.44); hm.position.set(0, 0.22, 0); head.add(hm);
+  const helm = A('head');
+  if (helm) { box(head, 0.48, 0.2, 0.48, 0, 0.36, 0, helm); box(head, 0.48, 0.3, 0.06, 0, 0.25, 0.22, helm); box(head, 0.06, 0.3, 0.48, -0.22, 0.25, 0, helm); box(head, 0.06, 0.3, 0.48, 0.22, 0.25, 0, helm); }
+  else if (style !== 'Bald') {
+    const capH = style === 'Buzz' ? 0.04 : style === 'Curly' ? 0.16 : 0.1;
+    box(head, style === 'Curly' ? 0.5 : 0.46, capH, style === 'Curly' ? 0.5 : 0.46, 0, 0.44 + capH / 2 - 0.02, 0, hc);
+    if (style !== 'Buzz') { const back = style === 'Long' ? 0.62 : 0.3; box(head, 0.46, back, 0.05, 0, 0.44 - back / 2, 0.235, hc); box(head, 0.05, 0.2, 0.46, -0.235, 0.34, 0.0, hc); box(head, 0.05, 0.2, 0.46, 0.235, 0.34, 0.0, hc); }
+    if (style === 'Ponytail') { box(head, 0.1, 0.1, 0.12, 0, 0.3, 0.3, hc); box(head, 0.1, 0.34, 0.1, 0, 0.1, 0.34, hc); }
+    if (style === 'Bun') box(head, 0.18, 0.16, 0.18, 0, 0.52, 0.12, hc);
+    if (style === 'Spiky') for (const [x, z] of [[-0.13, -0.1], [0.1, -0.12], [0, 0.05], [-0.12, 0.14], [0.13, 0.12]]) { const sp = box(head, 0.1, 0.16, 0.1, x, 0.52, z, hc); sp.rotation.set(0.3 * z / 0.12, 0.7, 0.3 * x / 0.12); }
+    if (ex === 'Bow') { box(head, 0.12, 0.1, 0.05, 0.13, 0.5, 0.0, '#e84a8a'); box(head, 0.12, 0.1, 0.05, 0.27, 0.5, 0.0, '#e84a8a'); }
+    if (ex === 'Headband') box(head, 0.47, 0.06, 0.47, 0, 0.36, 0, '#e83a3a');
+  }
+  if (tp === 'Hoodie' && !A('chest') && !helm) box(head, 0.46, 0.22, 0.1, 0, 0.06, 0.24, shirt);
+  // held item in the right hand
+  const hand = new THREE.Group(); hand.position.set(0, -0.58, -0.04); armR.add(hand);
+  const id = selId(); let item = null;
+  if (id != null && countOf(id) > 0) { if (IT[id]?.kind) { item = buildWeaponModel(id); if (item) { item.scale.setScalar(1.6); item.rotation.set(-Math.PI / 2 + 0.3, 0, 0); } } else { const tex = new THREE.CanvasTexture(getIcon(id)); tex.colorSpace = THREE.SRGBColorSpace; item = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide })); item.rotation.y = 0.35; item.position.set(0.04, -0.1, -0.08); } }
+  if (item) hand.add(item);
+  root.userData = { legL, legR, armL, armR, head, body };
+  return root;
+}
+function updatePlayerModel(dt, xr) {
+  const show = camMode > 0 && !xr && S.playing;
+  const sig = show ? JSON.stringify([look(), S.armor, selId(), countOf(selId()) > 0]) : '';
+  if (show && (!pModel || sig !== pSig)) { if (pModel) { scene.remove(pModel); pModel.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); }); } pModel = buildPlayerModel(); pSig = sig; scene.add(pModel); }
+  if (!pModel) return; pModel.visible = show; if (!show) return;
+  const U = pModel.userData, sp = lastPPos ? Math.hypot(P.pos.x - lastPPos.x, P.pos.z - lastPPos.z) / Math.max(dt, 1e-3) : 0; lastPPos = P.pos.clone();
+  const amp = S.fly ? 0.1 : Math.min(0.75, sp / 6); walkPh += dt * Math.min(sp, 9) * 1.6;
+  const sw = Math.sin(walkPh) * amp, crouch = P.crouch || 0;
+  pModel.position.set(P.pos.x, P.pos.y - crouch * 0.12, P.pos.z); pModel.rotation.y = P.yaw;
+  U.legL.rotation.x = sw; U.legR.rotation.x = -sw; U.armL.rotation.x = -sw * 0.8; U.armR.rotation.x = sw * 0.8;
+  U.body.rotation.x = crouch * 0.35; U.head.rotation.x = Math.max(-0.9, Math.min(0.9, P.pitch)) - crouch * 0.35;
+  const k = Math.sin(swingAnim * Math.PI); if (k > 0) U.armR.rotation.x = -k * 1.8; else if (selId() != null && countOf(selId()) > 0) U.armR.rotation.x = sw * 0.4 - 0.25;
+  if (S.fly) { U.legL.rotation.x = U.legR.rotation.x = 0.15; U.armL.rotation.z = -0.15; } else U.armL.rotation.z = 0;
+}
+// where the camera sits: behind or in front of you, pulled in if a wall is in the way
+const camEye = new THREE.Vector3(), camDir = new THREE.Vector3();
+function placeThirdPersonCamera() {
+  const eyeH = 1.62 - (P.crouch || 0) * 0.34; camEye.set(P.pos.x, P.pos.y + eyeH, P.pos.z);
+  camDir.set(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch));
+  const sgn = camMode === 1 ? -1 : 1; let dist = 4;
+  for (let t = 0.3; t <= 4; t += 0.1) { const x = camEye.x + camDir.x * sgn * t, y = camEye.y + camDir.y * sgn * t, z = camEye.z + camDir.z * sgn * t; if (B[getBlock(Math.floor(x), Math.floor(y), Math.floor(z))]?.opaque) { dist = Math.max(0.4, t - 0.3); break; } }
+  camera.position.set(camDir.x * sgn * dist, eyeH + camDir.y * sgn * dist, camDir.z * sgn * dist);
+  if (camMode === 1) camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); else camera.rotation.set(-P.pitch, P.yaw + Math.PI, 0, 'YXZ');
+}
 // your own arm in first person (desktop and touch), in your skin and shirt colours
 let armTick = 0;
 const fpArm = new THREE.Group(), armSkinM = lam('#d9a77c'), armSleeveM = lam('#3d6fa8');
@@ -4470,7 +4561,8 @@ function combatFrame(dt, xr, o, d, wantBreak, triggerHeld) {
   if (offWant !== offModelId) { if (offModel) offModel.parent?.remove(offModel); offModelId = offWant; offModel = offWant != null ? buildWeaponModel(offWant) : null; }
   if (offModel) { const par = xr && hands.left ? hands.left : viewModel; if (offModel.parent !== par) { offModel.parent?.remove(offModel); par.add(offModel); } }
   // desktop swing animation
-  swingAnim = Math.max(0, swingAnim - dt * 4); viewModel.visible = !xr;
+  updatePlayerModel(dt, xr);
+  swingAnim = Math.max(0, swingAnim - dt * 4); viewModel.visible = !xr && camMode === 0; $('cross').style.visibility = camMode === 2 && !xr ? 'hidden' : '';
   vrCd[0] -= dt; vrCd[1] -= dt;
   if (heldModel && !xr) { const k = Math.sin(swingAnim * Math.PI); heldModel.rotation.set(0.5 - k * 1.4, 0.3, -0.2); heldModel.position.set(0, k * 0.08, -k * 0.15); if (SW && SW.side === 0 && POSES[SW.mv.a] && SW.w.kind !== 'fist') setPose(heldModel, swingPose(SW.mv.a, SW.t, SW.wu, SW.tot), false); if (IT[heldModelId].kind === 'bow') heldModel.rotation.set(0, Math.PI / 2 - 0.2, 0.1); }
   if (!fpArm.parent) viewModel.add(fpArm);
@@ -4612,13 +4704,14 @@ function frame() {
     rig.rotation.set(0, P.rigYaw, 0);
     rig.position.set(P.pos.x - (head.x * c + head.z * s), P.pos.y, P.pos.z - (-head.x * s + head.z * c));
   } else {
-    rig.rotation.set(0, 0, 0); rig.position.copy(P.pos); camera.position.y = 1.62 - (P.crouch || 0) * 0.34; camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
+    rig.rotation.set(0, 0, 0); rig.position.copy(P.pos); if (camMode > 0) placeThirdPersonCamera(); else { camera.position.set(0, 1.62 - (P.crouch || 0) * 0.34, 0); camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); }
   }
   rig.updateMatrixWorld(true);
 
   // aim
   let o, d;
   if (xr && hands.right) { hands.right.updateMatrixWorld(true); o = hands.right.getWorldPosition(tmpV); d = tmpD.set(0, 0, -1).applyQuaternion(hands.right.getWorldQuaternion(tmpQ)); }
+  else if (camMode > 0) { o = tmpV.copy(camEye); d = tmpD.copy(camDir); }
   else { o = camera.getWorldPosition(tmpV); d = camera.getWorldDirection(tmpD); }
 
   menuDot.visible = false;
@@ -4687,7 +4780,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
