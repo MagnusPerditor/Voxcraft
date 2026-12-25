@@ -1789,7 +1789,7 @@ function drawStats(g) {
   [['Days survived', r.days], ['Villages found', (r.villages || []).length], ['Creatures defeated', kills], ['Chests opened', r.chests], ['Blocks mined', r.mined], ['Blocks placed', r.placed], ['Items crafted', r.crafted], ['Crops harvested', r.harvested], ['Knock-outs', r.deaths]].forEach(([k, v], i) => g.fillText(`${k}: ${v}`, 350 + (i % 2) * 150, 436 + Math.floor(i / 2) * 22));
   const top = Object.entries(r.kills).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, n]) => `${MOB_TYPES[t]?.name || t} ${n}`).join(' · ');
   if (top) { g.fillStyle = '#8a94a6'; g.font = '12px system-ui'; g.fillText(top, 350, 530); }
-  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipR ? tipR.tip : 'Click items to pick them up, then click a slot to equip.', 28, 690);
+  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipText(tipR, 'Click items to pick them up, then click a slot to equip.'), 28, 690);
   if (S.cursor) { const [cx, cy] = menuHover; g.globalAlpha = 0.92; g.drawImage(getIcon(S.cursor.id), cx - 24, cy - 24, 48, 48); g.globalAlpha = 1; }
 }
 const anyGot = ids => ids.some(id => S.rec.got[id]);
@@ -1944,7 +1944,7 @@ function drawShop(g) {
     mbtn(g, 28, 620, 70, 40, '▲', () => { sv.page--; drawMenu(); }, sv.page > 0); mbtn(g, 108, 620, 70, 40, '▼', () => { sv.page++; drawMenu(); }, sv.page < pages - 1);
     g.fillStyle = '#7a8597'; g.font = '14px system-ui'; g.fillText(`Page ${sv.page + 1} of ${pages} · Prices change daily and differ between villages.`, 196, 646);
   }
-  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); if (tipR) { g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipR.tip, 28, 700); }
+  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipText(tipR), 28, 700);
 }
 function drawChest(g) {
   const v = S.chestView;
@@ -2040,7 +2040,7 @@ function drawMenu() {
   g.fillStyle = '#aab4c4'; g.font = '13px system-ui'; g.fillText(`${Math.ceil(S.hp) / 2}/${maxHP() / 2} hearts · Life Crystals add more (max 10)`, 36 + (maxHP() / 2) * 20, 522);
   mbtn(g, 28, 540, 150, 30, S.peaceful ? 'Creatures: Off' : 'Creatures: On', () => { S.peaceful = !S.peaceful; if (S.peaceful) clearMobs(); toast(S.peaceful ? 'Peaceful: no creatures' : 'Creatures will appear at night and in the wild'); drawMenu(); }, true, !S.peaceful);
   const tipR = menuRects.find(r => r.tip && hovIn(r.x, r.y, r.w, r.h));
-  g.fillStyle = '#ffe9a8'; g.font = '15px system-ui'; g.fillText(tipR ? tipR.tip : '', 28, 600);
+  g.fillStyle = '#ffe9a8'; g.font = '15px system-ui'; g.fillText(tipText(tipR), 28, 600);
   g.fillStyle = '#6c7380'; g.font = '13px system-ui';
   g.fillText('Click a stack to pick it up, click another slot to drop, swap or merge.', 28, 640);
   g.fillText('Wear armor by dropping it on the Wearing slots. Saves automatically.', 28, 660);
@@ -2109,7 +2109,7 @@ function drawStorage(g) {
   g.fillStyle = '#9fb0c8'; g.font = '600 15px system-ui'; g.fillText('Backpack', 28, 278);
   for (let i = 0; i < BACKPACK; i++) slot(28 + (i % 10) * 54, 290 + Math.floor(i / 10) * 54, 48, S.slots[HOTBAR + i], () => slotClick(HOTBAR + i));
   g.fillText('Hotbar', 28, 476); for (let i = 0; i < HOTBAR; i++) slot(28 + i * 54, 488, 48, S.slots[i], () => slotClick(i));
-  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipR ? tipR.tip : 'Click a stack to pick it up, click a slot to put it down.', 28, 580);
+  const tipR = menuRects.find(q => q.tip && hovIn(q.x, q.y, q.w, q.h)); g.fillStyle = '#ffe9a8'; g.font = '14px system-ui'; g.fillText(tipText(tipR, 'Click a stack to pick it up, click a slot to put it down.'), 28, 580);
   if (S.cursor) { const [cx, cy] = menuHover; g.drawImage(getIcon(S.cursor.id), cx - 24, cy - 24, 48, 48); }
 }
 const BAG_CATS = [['all', '◎', 'All items'], ['blocks', '🧱', 'Blocks'], ['tools', '⛏', 'Tools'], ['weapons', '⚔', 'Weapons'], ['armor', '🛡', 'Armor & accessories'], ['food', '🍖', 'Food'], ['farming', '🌱', 'Farming'], ['materials', '⛓', 'Materials'], ['magic', '✨', 'Magic']];
@@ -2167,7 +2167,10 @@ function wornClick(slot) {
   drawHotbar(); drawMenu();
 }
 function assignHotbar(id) { S.slots[S.sel] = { id, n: 1 }; drawHotbar(); if (S.menuOpen) drawMenu(); }
-function menuClick(x, y) { for (const r of menuRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { sfx('click'); r.fn(); return true; } return false; }
+// the name of the last item you clicked or tapped stays on screen for a few seconds (no hover on touch screens)
+let lastTip = null;
+const tipText = (tipR, fallback = '') => tipR ? tipR.tip : lastTip && performance.now() < lastTip.until ? lastTip.text : S.cursor ? `Holding: ${stackName(S.cursor)}` : fallback;
+function menuClick(x, y) { for (const r of menuRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { sfx('click'); if (r.tip) { lastTip = { text: r.tip, until: performance.now() + 3500 }; setTimeout(() => { if (S.menuOpen) drawMenu(); }, 3600); } r.fn(); return true; } return false; }
 function setCreative(on) {
   S.creative = on; if (!on) S.fly = false;
   if (on) CREATIVE_ITEMS.slice(0, 9).forEach((id, i) => { if (!S.slots[i]) S.slots[i] = { id, n: 1 }; });
@@ -4891,7 +4894,7 @@ function boot() {
 setTimeout(boot, 30);
 
 // handy for debugging from the console
-window.MG = { WOOL_IDS, tryInteractAnimal, dressSheep, useComposter, useBoneMeal, leafDrops, Y: { COMPOSTER, APPLE, SHEARS, BONE_MEAL }, dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
+window.MG = { getMenuRects: () => menuRects, menuClick, WOOL_IDS, tryInteractAnimal, dressSheep, useComposter, useBoneMeal, leafDrops, Y: { COMPOSTER, APPLE, SHEARS, BONE_MEAL }, dropOrphanLeaves, fellTree, getLeafQueue: () => leafQueue, cycleCam, getCamMode: () => camMode, drawMenu, drawHotbar, drawLook, LOOK_OPTS, fpArm, chips, placePop, itemPop, crackShow, fxTick, emit, getFxLevel: () => fxLevel, IT, THREE, removeMob, combat: { startSwing, swingTargets, comboOf, weaponStats, dualWield, getSW: () => SW,  isFoe, offClick }, X: { FRIDGE, COOK_POT, BEEHIVE, SPRINKLER, GOLD_SPRINKLER, HONEY, BEESWAX, GARDEN_SOUP, ANY_VEG, BLUE_RIBBON }, isFestival, festEnter, collectHoney, weighCrop, addStack, getHiveList: () => hiveList, getPantries: () => pantries, craftCount, getIcon, nameOf, CROPS, seedId, produceId, cropId, cropOf, stageOf, isCrop, TILE_COUNT: () => TILE_LIST.length, buildGreenhouse, underGlass, T_IN, allGates, knownGates, gatesTick, openGate, swiftTravel, placeGate, gateCost, checkAchievements, ACHIEVEMENTS, openMap, drawMap, exploreTick, chunkTile, syncWrite, settlerTick, homestead, repOf, repChange, villagerHurt, checkMayor, trySpawnBoss, caveLayer, tryInteractAnimal, makePet, petTick, fishing, fishUse, landFish, fishTick, seasonOf, SEASONS, lightningTick, furPieces, quickStack, sortStacks, handLightRadius, U, nearStations, caveWaterline, bedSheltered, doSleep, sleepOptions, phaseOf, clockOf, questFor, questState, acceptQuest, turnInQuest, qProgress, qObjective, nameOf, hitMob, pickWild, spawnWild, WILDLIFE, openShop, sellPrice, valueOf, catOf, demandOf, getVillage, villagesNear, talkTo, villageTick, spend, ensureData, GOALS, checkGoals, isCave, containerClick, eat, accClick, maxHP, charStats, openChest, takeChest, applyRune, spitWeb, webs, spectreCheck, slotClick, wornClick, equipSelected, spawnMob, mobs, hurtPlayer, attack, fireArrow, rayMob, weaponStats, arrows, blockName: id => B[id].name, equip: () => equipSelected(), equipItem, armorPoints, tab: (i) => { recipeTab = i; recipeScroll = 0; drawMenu(); }, terrainAt, tickFarmTest: (dt) => tickFarm(dt), S, P, setBlock, getBlock, addItem, setCreative, setMenu, play, saveGame, buildCabin, craft, RECIPES, useAt, breakAt, raycast, camera };
 </script>
 <script>
   // offline support when served over https (GitHub Pages); also lets iPhone "Add to Home Screen" run it offline
