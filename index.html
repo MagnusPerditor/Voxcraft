@@ -110,7 +110,7 @@
       </table></div>
     </div>
     <div class="small">
-      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="syncBtn" style="display:none">🔗 Link sync file</button><button id="newBtn">New world</button><button id="fxBtn">✨ Effects: Full</button>
+      <button id="exportBtn">Export save</button><button id="importBtn">Import save</button><button id="syncBtn" style="display:none">🔗 Link sync file</button><button id="newBtn">New world</button><button id="fxBtn">✨ Effects: Full</button><button id="thunderBtn">⚡ Thunder: On</button>
       <input type="file" id="importFile" accept=".json,application/json,text/plain" class="hidden">
     </div>
   </div>
@@ -2118,6 +2118,7 @@ function audio() { if (!actx) try { actx = new (window.AudioContext || window.we
 function sfx(type) {
   const a = actx; if (!a || a.state !== 'running') return;
   const t = a.currentTime, g = a.createGain(); g.connect(a.destination);
+  if (type === 'thunder' && !thunderOn) return;
   if (type === 'thunder') {
     const len = 2.6, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0); let last = 0;
     for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; const e = i / d.length; d[i] = last * (e < 0.04 ? e / 0.04 : Math.pow(1 - e, 1.6)) * (1 + 0.6 * Math.sin(i / 900)); }
@@ -2520,6 +2521,10 @@ function tickBlockFx(dt) {
   }
 }
 $('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`;
+let thunderOn = (() => { try { return localStorage.getItem('voxcraft-thunder') !== 'off'; } catch (e) { return true; } })();
+const thunderLbl = () => { $('thunderBtn').textContent = `⚡ Thunder: ${thunderOn ? 'On' : 'Off'}`; };
+thunderLbl();
+$('thunderBtn').onclick = () => { thunderOn = !thunderOn; try { localStorage.setItem('voxcraft-thunder', thunderOn ? 'on' : 'off'); } catch (e) {} thunderLbl(); };
 $('fxBtn').onclick = () => { fxLevel = { full: 'low', low: 'off', off: 'full' }[fxLevel]; try { localStorage.setItem('voxcraft-fx', fxLevel); } catch (e) {} $('fxBtn').textContent = `✨ Effects: ${fxLevel[0].toUpperCase() + fxLevel.slice(1)}`; };
 // bees around hives and steam over cooking pots near the player
 let critterPts = null;
